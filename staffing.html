@@ -1,0 +1,2488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ICU Charge Nurse Staffing Tool</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --primary-light: #dbeafe;
+            --success: #059669;
+            --success-light: #d1fae5;
+            --warning: #d97706;
+            --warning-light: #fef3c7;
+            --danger: #dc2626;
+            --danger-light: #fee2e2;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-400: #9ca3af;
+            --gray-500: #6b7280;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: var(--gray-100);
+            color: var(--gray-800);
+            line-height: 1.5;
+        }
+
+        .app-container { max-width: 1600px; margin: 0 auto; padding: 20px; }
+
+        /* Header */
+        .header {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+            padding: 24px 32px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .header h1 { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+        .header p { opacity: 0.9; font-size: 14px; }
+        .header-stats { display: flex; gap: 32px; margin-top: 20px; flex-wrap: wrap; }
+        .header-stat { background: rgba(255, 255, 255, 0.15); padding: 12px 20px; border-radius: 10px; }
+        .header-stat-value { font-size: 24px; font-weight: 700; }
+        .header-stat-label { font-size: 12px; opacity: 0.85; text-transform: uppercase; letter-spacing: 0.5px; }
+
+        /* View Toggle */
+        .view-toggle {
+            display: flex;
+            background: white;
+            border-radius: 12px;
+            padding: 6px;
+            margin-bottom: 24px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        .view-toggle-btn {
+            flex: 1;
+            padding: 14px 24px;
+            border: none;
+            background: transparent;
+            border-radius: 8px;
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--gray-600);
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+        }
+        .view-toggle-btn:hover { color: var(--gray-800); background: var(--gray-50); }
+        .view-toggle-btn.active { background: var(--primary); color: white; }
+        .view-toggle-btn .badge {
+            background: rgba(255,255,255,0.2);
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+        }
+        .view-toggle-btn.active .badge { background: rgba(255,255,255,0.3); }
+
+        /* Views */
+        .view { display: none; }
+        .view.active { display: block; }
+
+        /* Cards */
+        .card { background: white; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow: hidden; margin-bottom: 24px; }
+        .card-header { padding: 20px 24px; border-bottom: 1px solid var(--gray-200); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; }
+        .card-header h2 { font-size: 18px; font-weight: 600; color: var(--gray-800); }
+        .card-body { padding: 24px; }
+
+        /* Buttons */
+        .btn { display: inline-flex; align-items: center; gap: 8px; padding: 10px 18px; border-radius: 8px; font-size: 14px; font-weight: 500; cursor: pointer; border: none; transition: all 0.2s; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-primary:hover { background: var(--primary-dark); }
+        .btn-success { background: var(--success); color: white; }
+        .btn-success:hover { background: #047857; }
+        .btn-secondary { background: var(--gray-100); color: var(--gray-700); border: 1px solid var(--gray-300); }
+        .btn-secondary:hover { background: var(--gray-200); }
+        .btn-danger { background: var(--danger); color: white; }
+        .btn-sm { padding: 6px 12px; font-size: 13px; }
+        .btn-xs { padding: 4px 8px; font-size: 12px; }
+        .btn-icon { width: 32px; height: 32px; padding: 0; display: flex; align-items: center; justify-content: center; border-radius: 6px; }
+
+        /* Forms */
+        .form-group { margin-bottom: 16px; }
+        .form-label { display: block; font-size: 13px; font-weight: 500; color: var(--gray-700); margin-bottom: 6px; }
+        .form-input, .form-select { width: 100%; padding: 10px 14px; border: 1px solid var(--gray-300); border-radius: 8px; font-size: 14px; transition: border-color 0.2s, box-shadow 0.2s; }
+        .form-input:focus, .form-select:focus { outline: none; border-color: var(--primary); box-shadow: 0 0 0 3px var(--primary-light); }
+        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+        /* Tags */
+        .preference-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+        .preference-tag { background: var(--gray-100); padding: 6px 12px; border-radius: 20px; font-size: 12px; color: var(--gray-600); cursor: pointer; transition: all 0.2s; border: 1px solid transparent; }
+        .preference-tag:hover { background: var(--gray-200); }
+        .preference-tag.selected { background: var(--primary-light); color: var(--primary); border-color: var(--primary); }
+
+        /* Roster Table */
+        .roster-table { width: 100%; border-collapse: collapse; }
+        .roster-table th, .roster-table td { padding: 14px 16px; text-align: left; border-bottom: 1px solid var(--gray-100); }
+        .roster-table th { background: var(--gray-50); font-weight: 600; color: var(--gray-600); text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+        .roster-table tr:hover td { background: var(--gray-50); }
+        .roster-table .nurse-name { font-weight: 600; color: var(--gray-800); }
+        .roster-table .nurse-meta { font-size: 12px; color: var(--gray-500); }
+
+        /* Skill Chips */
+        .skill-chip { display: inline-block; background: var(--gray-100); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; color: var(--gray-600); margin: 2px; }
+        .skill-chip.cert { background: var(--primary-light); color: var(--primary); }
+        .skill-chip.pref { background: var(--warning-light); color: var(--warning); }
+
+        /* On Shift Badge */
+        .on-shift-badge { background: var(--success); color: white; padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+        .off-shift-badge { background: var(--gray-200); color: var(--gray-500); padding: 4px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+
+        /* Shift Nurse Card */
+        .shift-nurse-card { border: 1px solid var(--gray-200); border-radius: 12px; padding: 16px; margin-bottom: 12px; transition: all 0.2s; }
+        .shift-nurse-card:hover { border-color: var(--primary); box-shadow: 0 2px 8px rgba(37, 99, 235, 0.1); }
+        .shift-nurse-card.needs-details { border-color: var(--warning); background: var(--warning-light); }
+        .shift-nurse-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        .shift-nurse-name { font-weight: 600; font-size: 16px; }
+        .shift-nurse-exp { font-size: 12px; color: var(--gray-500); }
+        .shift-nurse-details { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 12px; padding: 12px; background: var(--gray-50); border-radius: 8px; margin-top: 12px; }
+        .shift-detail-item { text-align: center; }
+        .shift-detail-value { font-size: 18px; font-weight: 700; color: var(--gray-800); }
+        .shift-detail-label { font-size: 11px; color: var(--gray-500); text-transform: uppercase; }
+
+        /* Status Badges */
+        .status-badge { display: inline-flex; padding: 3px 8px; border-radius: 4px; font-size: 10px; font-weight: 600; margin-left: 6px; }
+        .status-badge.overtime { background: var(--warning-light); color: var(--warning); }
+        .status-badge.called-in { background: var(--primary-light); color: var(--primary); }
+        .status-badge.floated { background: var(--gray-200); color: var(--gray-600); }
+
+        /* Modal */
+        .modal-overlay { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; z-index: 1000; opacity: 0; visibility: hidden; transition: all 0.3s; }
+        .modal-overlay.active { opacity: 1; visibility: visible; }
+        .modal { background: white; border-radius: 16px; width: 100%; max-width: 550px; max-height: 90vh; overflow-y: auto; transform: translateY(-20px); transition: transform 0.3s; }
+        .modal-overlay.active .modal { transform: translateY(0); }
+        .modal-large { max-width: 750px; }
+        .modal-header { padding: 20px 24px; border-bottom: 1px solid var(--gray-200); display: flex; justify-content: space-between; align-items: center; }
+        .modal-header h3 { font-size: 18px; font-weight: 600; }
+        .modal-close { width: 32px; height: 32px; border: none; background: var(--gray-100); border-radius: 8px; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; color: var(--gray-500); }
+        .modal-close:hover { background: var(--gray-200); }
+        .modal-body { padding: 24px; }
+        .modal-footer { padding: 16px 24px; border-top: 1px solid var(--gray-200); display: flex; justify-content: flex-end; gap: 12px; }
+
+        /* Main Grid for Shift View */
+        .main-grid { display: grid; grid-template-columns: 1fr 1fr 380px; gap: 24px; }
+        @media (max-width: 1400px) { .main-grid { grid-template-columns: 1fr 1fr; } }
+        @media (max-width: 900px) { .main-grid { grid-template-columns: 1fr; } }
+
+        /* Patient & Assignment Styles */
+        .patient-list { max-height: 400px; overflow-y: auto; }
+        .patient-item { display: flex; align-items: center; justify-content: space-between; padding: 14px 16px; border-bottom: 1px solid var(--gray-100); }
+        .patient-item:hover { background: var(--gray-50); }
+        .patient-info { display: flex; align-items: center; gap: 12px; }
+        .patient-bed { width: 40px; height: 40px; background: var(--gray-100); border-radius: 8px; display: flex; align-items: center; justify-content: center; font-weight: 600; font-size: 14px; color: var(--gray-600); }
+        .patient-details h4 { font-size: 14px; font-weight: 600; }
+        .patient-details p { font-size: 12px; color: var(--gray-500); }
+        .patient-actions { display: flex; align-items: center; gap: 8px; }
+
+        .acuity-badge { display: inline-flex; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+        .acuity-1 { background: var(--danger-light); color: var(--danger); }
+        .acuity-2 { background: var(--warning-light); color: var(--warning); }
+        .acuity-3 { background: var(--primary-light); color: var(--primary); }
+        .acuity-4 { background: var(--success-light); color: var(--success); }
+        .one-to-one-badge { background: var(--danger); color: white; padding: 4px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .assignment-chip { background: var(--gray-100); padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; color: var(--gray-600); }
+        .continuity-badge { display: inline-flex; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; }
+        .continuity-high { background: var(--success-light); color: var(--success); }
+        .hallway-badge { display: inline-flex; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; margin-right: 6px; }
+        .hallway-A { background: #dbeafe; color: #1d4ed8; }
+        .hallway-B { background: #fce7f3; color: #be185d; }
+        .hallway-C { background: #d1fae5; color: #047857; }
+        .hallway-D { background: #fef3c7; color: #b45309; }
+        .hallway-warning { background: var(--warning-light); border: 1px solid var(--warning); border-radius: 8px; padding: 10px 14px; margin-top: 12px; font-size: 13px; color: var(--warning); }
+        .hallway-section { margin-bottom: 20px; }
+        .hallway-section-header { display: flex; align-items: center; gap: 10px; padding: 10px 16px; background: var(--gray-50); border-radius: 8px; margin-bottom: 8px; font-weight: 600; font-size: 14px; }
+        .override-checkbox { display: flex; align-items: center; gap: 8px; padding: 10px 14px; background: var(--warning-light); border-radius: 8px; margin-top: 12px; cursor: pointer; }
+        .override-checkbox input { width: 18px; height: 18px; cursor: pointer; }
+        .override-checkbox label { font-size: 13px; color: var(--gray-700); cursor: pointer; }
+
+        /* Staffing Cards */
+        .staffing-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+        .staffing-card { background: var(--gray-50); border-radius: 12px; padding: 16px; text-align: center; }
+        .staffing-card-value { font-size: 32px; font-weight: 700; }
+        .staffing-card-label { font-size: 12px; color: var(--gray-500); margin-top: 4px; }
+        .staffing-card.success { background: var(--success-light); }
+        .staffing-card.success .staffing-card-value { color: var(--success); }
+        .staffing-card.warning { background: var(--warning-light); }
+        .staffing-card.warning .staffing-card-value { color: var(--warning); }
+        .staffing-card.danger { background: var(--danger-light); }
+        .staffing-card.danger .staffing-card-value { color: var(--danger); }
+
+        /* Recommendations */
+        .recommendation-item { display: flex; gap: 12px; padding: 14px; background: var(--gray-50); border-radius: 10px; margin-bottom: 10px; border-left: 4px solid var(--primary); }
+        .recommendation-item.warning { border-left-color: var(--warning); background: var(--warning-light); }
+        .recommendation-item.danger { border-left-color: var(--danger); background: var(--danger-light); }
+        .recommendation-item.success { border-left-color: var(--success); background: var(--success-light); }
+        .recommendation-icon { font-size: 16px; }
+        .recommendation-content h4 { font-size: 14px; font-weight: 600; margin-bottom: 4px; }
+        .recommendation-content p { font-size: 13px; color: var(--gray-600); }
+
+        /* Quick Actions */
+        .quick-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+        .quick-action-btn { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 16px 20px; background: var(--gray-50); border: 1px solid var(--gray-200); border-radius: 12px; cursor: pointer; transition: all 0.2s; flex: 1; min-width: 100px; }
+        .quick-action-btn:hover { background: var(--primary-light); border-color: var(--primary); }
+        .quick-action-icon { font-size: 24px; }
+        .quick-action-label { font-size: 12px; font-weight: 500; color: var(--gray-700); }
+
+        /* Send Home Styles */
+        .send-home-card { border: 2px solid var(--gray-200); border-radius: 12px; padding: 16px; margin-bottom: 12px; position: relative; }
+        .send-home-card.recommended { border-color: var(--success); background: linear-gradient(to right, var(--success-light), white); }
+        .send-home-rank { position: absolute; top: -10px; left: 16px; background: var(--primary); color: white; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 14px; }
+        .send-home-card.recommended .send-home-rank { background: var(--success); }
+        .send-home-header { display: flex; justify-content: space-between; margin-bottom: 12px; }
+        .send-home-factors { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        .send-home-factor { display: flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--gray-50); border-radius: 6px; font-size: 12px; }
+        .send-home-factor.positive { background: var(--success-light); color: var(--success); }
+        .send-home-factor.negative { background: var(--danger-light); color: var(--danger); }
+        .send-home-reason { font-size: 13px; color: var(--gray-600); padding: 10px; background: var(--gray-50); border-radius: 8px; margin-bottom: 12px; }
+        .send-home-actions { display: flex; gap: 8px; justify-content: flex-end; }
+        .workload-bar { height: 6px; background: var(--gray-200); border-radius: 3px; overflow: hidden; margin-top: 8px; }
+        .workload-fill { height: 100%; border-radius: 3px; }
+        .workload-fill.low { background: var(--success); }
+        .workload-fill.medium { background: var(--warning); }
+        .workload-fill.high { background: var(--danger); }
+        .surplus-alert { background: linear-gradient(135deg, var(--success-light) 0%, #ecfdf5 100%); border: 1px solid var(--success); border-radius: 12px; padding: 16px 20px; margin-bottom: 16px; display: flex; align-items: center; gap: 16px; }
+        .surplus-alert-icon { font-size: 32px; }
+        .surplus-alert-content h4 { font-size: 16px; font-weight: 600; color: var(--success); margin-bottom: 4px; }
+        .surplus-alert-content p { font-size: 13px; color: var(--gray-600); }
+
+        /* Search Box */
+        .search-box { position: relative; margin-bottom: 16px; }
+        .search-box input { width: 100%; padding: 12px 16px 12px 44px; border: 1px solid var(--gray-300); border-radius: 10px; font-size: 14px; }
+        .search-box::before { content: "🔍"; position: absolute; left: 16px; top: 50%; transform: translateY(-50%); font-size: 16px; }
+
+        /* Empty State */
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--gray-500); }
+        .empty-state-icon { font-size: 48px; margin-bottom: 16px; }
+        .empty-state h3 { font-size: 16px; color: var(--gray-700); margin-bottom: 8px; }
+
+        /* Flag Button */
+        .flag-btn { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.2s; border: 2px solid; }
+        .flag-btn.flag-on { background: var(--success); border-color: var(--success); color: white; }
+        .flag-btn.flag-off { background: white; border-color: var(--gray-300); color: var(--gray-600); }
+        .flag-btn.flag-off:hover { border-color: var(--success); color: var(--success); }
+
+        /* Shift tabs */
+        .shift-tabs { display: flex; gap: 8px; margin-bottom: 20px; }
+        .shift-tab { flex: 1; padding: 12px; border: 2px solid var(--gray-200); border-radius: 10px; background: white; cursor: pointer; text-align: center; transition: all 0.2s; }
+        .shift-tab:hover { border-color: var(--primary); }
+        .shift-tab.active { border-color: var(--primary); background: var(--primary-light); }
+        .shift-tab-time { font-size: 16px; font-weight: 600; }
+        .shift-tab-label { font-size: 12px; color: var(--gray-500); }
+
+        /* Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: var(--gray-100); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb { background: var(--gray-300); border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--gray-400); }
+
+        /* Report Styles */
+        .report-container { padding: 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        .report-header { text-align: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #2563eb; }
+        .report-header h1 { font-size: 24px; color: #1f2937; margin-bottom: 4px; }
+        .report-header p { color: #6b7280; font-size: 14px; }
+        .report-meta { display: flex; justify-content: space-between; margin-bottom: 20px; padding: 12px 16px; background: #f3f4f6; border-radius: 8px; }
+        .report-meta-item { text-align: center; }
+        .report-meta-value { font-size: 20px; font-weight: 700; color: #1f2937; }
+        .report-meta-label { font-size: 11px; color: #6b7280; text-transform: uppercase; }
+        .report-section { margin-bottom: 24px; }
+        .report-section h2 { font-size: 16px; color: #374151; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; }
+        .report-nurse-card { border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 12px; overflow: hidden; }
+        .report-nurse-header { background: #f9fafb; padding: 12px 16px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; }
+        .report-nurse-name { font-weight: 600; font-size: 15px; }
+        .report-nurse-meta { font-size: 12px; color: #6b7280; }
+        .report-patient-list { padding: 12px 16px; }
+        .report-patient-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e5e7eb; }
+        .report-patient-item:last-child { border-bottom: none; }
+        .report-patient-bed { font-weight: 600; min-width: 70px; }
+        .report-patient-name { flex: 1; }
+        .report-patient-acuity { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+        .report-acuity-1 { background: #fee2e2; color: #dc2626; }
+        .report-acuity-2 { background: #fef3c7; color: #d97706; }
+        .report-acuity-3 { background: #dbeafe; color: #2563eb; }
+        .report-acuity-4 { background: #d1fae5; color: #059669; }
+        .report-one-to-one { background: #dc2626; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; margin-left: 6px; }
+        .report-unassigned { background: #fef3c7; border: 1px solid #d97706; border-radius: 8px; padding: 16px; }
+        .report-unassigned h3 { color: #d97706; font-size: 14px; margin-bottom: 8px; }
+        .report-footer { margin-top: 24px; padding-top: 16px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 12px; color: #9ca3af; }
+        .report-no-patients { color: #9ca3af; font-style: italic; padding: 8px 0; }
+
+        /* Print Styles */
+        @media print {
+            body * { visibility: hidden; }
+            #printableReport, #printableReport * { visibility: visible; }
+            #printableReport { position: absolute; left: 0; top: 0; width: 100%; background: white; }
+            .report-container { padding: 20px; }
+            .report-nurse-card { break-inside: avoid; }
+            @page { margin: 0.5in; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div>
+                <h1>ICU Staffing Dashboard</h1>
+                <p>Charge Nurse Decision Support Tool <span id="currentShiftLabel" style="background: rgba(255,255,255,0.2); padding: 2px 10px; border-radius: 12px; margin-left: 8px; font-size: 12px;">Day Shift</span></p>
+            </div>
+            <div class="header-stats">
+                <div class="header-stat">
+                    <div class="header-stat-value" id="rosterCount">0</div>
+                    <div class="header-stat-label">In Roster</div>
+                </div>
+                <div class="header-stat">
+                    <div class="header-stat-value" id="onShiftCount">0</div>
+                    <div class="header-stat-label">On Shift</div>
+                </div>
+                <div class="header-stat">
+                    <div class="header-stat-value" id="totalPatients">0</div>
+                    <div class="header-stat-label">Patients</div>
+                </div>
+                <div class="header-stat">
+                    <div class="header-stat-value" id="currentRatio">-</div>
+                    <div class="header-stat-label">Ratio</div>
+                </div>
+            </div>
+        </header>
+
+        <!-- View Toggle -->
+        <div class="view-toggle">
+            <button class="view-toggle-btn active" data-view="shift" onclick="switchView('shift')">
+                <span>📋</span> Current Shift <span class="badge" id="shiftBadge">0</span>
+            </button>
+            <button class="view-toggle-btn" data-view="roster" onclick="switchView('roster')">
+                <span>👥</span> Nurse Roster <span class="badge" id="rosterBadge">0</span>
+            </button>
+        </div>
+
+        <!-- ROSTER VIEW -->
+        <div class="view" id="rosterView">
+            <div class="card">
+                <div class="card-header">
+                    <h2>Nurse Roster</h2>
+                    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+                        <button class="btn btn-secondary" onclick="exportRoster()">📤 Export Roster</button>
+                        <button class="btn btn-secondary" onclick="document.getElementById('importRosterFile').click()">📥 Import Roster</button>
+                        <input type="file" id="importRosterFile" accept=".json" style="display: none;" onchange="importRoster(event)">
+                        <button class="btn btn-primary" onclick="openAddNurseModal()">+ Add Nurse to Roster</button>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="search-box">
+                        <input type="text" id="rosterSearch" placeholder="Search nurses by name, skills, or experience..." oninput="filterRoster()">
+                    </div>
+                    <div style="overflow-x: auto;">
+                        <table class="roster-table" id="rosterTable">
+                            <thead>
+                                <tr>
+                                    <th>Nurse</th>
+                                    <th>Experience</th>
+                                    <th>Max Load</th>
+                                    <th>Certifications</th>
+                                    <th>Preferences</th>
+                                    <th>Shift Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rosterTableBody">
+                                <tr><td colspan="7" class="empty-state">No nurses in roster. Add nurses to get started.</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SHIFT VIEW -->
+        <div class="view active" id="shiftView">
+            <!-- Shift Selector -->
+            <div class="shift-tabs">
+                <div class="shift-tab active" data-shift="day">
+                    <div class="shift-tab-time">7A - 7P</div>
+                    <div class="shift-tab-label">Day Shift</div>
+                </div>
+                <div class="shift-tab" data-shift="night">
+                    <div class="shift-tab-time">7P - 7A</div>
+                    <div class="shift-tab-label">Night Shift</div>
+                </div>
+                <div class="shift-tab" data-shift="next">
+                    <div class="shift-tab-time">Tomorrow</div>
+                    <div class="shift-tab-label">Plan Ahead</div>
+                </div>
+            </div>
+
+            <div class="main-grid">
+                <!-- Patients Panel -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Patient Census</h2>
+                        <button class="btn btn-primary btn-sm" onclick="openPatientModal()">+ Add Patient</button>
+                    </div>
+                    <div class="card-body">
+                        <div id="patientList" class="patient-list">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">🏥</div>
+                                <h3>No Patients Added</h3>
+                                <p>Add patients to begin staffing</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Nurses on Shift Panel -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Nurses on Shift</h2>
+                        <button class="btn btn-primary btn-sm" onclick="openFlagNursesModal()">+ Flag Nurses</button>
+                    </div>
+                    <div class="card-body">
+                        <div id="shiftNurseList">
+                            <div class="empty-state">
+                                <div class="empty-state-icon">👩‍⚕️</div>
+                                <h3>No Nurses on Shift</h3>
+                                <p>Flag nurses from your roster for this shift</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Recommendations Panel -->
+                <div class="card">
+                    <div class="card-header">
+                        <h2>Staffing Insights</h2>
+                    </div>
+                    <div class="card-body">
+                        <div class="staffing-grid">
+                            <div class="staffing-card" id="neededCard">
+                                <div class="staffing-card-value" id="nursesNeeded">0</div>
+                                <div class="staffing-card-label">Needed</div>
+                            </div>
+                            <div class="staffing-card" id="availableCard">
+                                <div class="staffing-card-value" id="nursesAvailable">0</div>
+                                <div class="staffing-card-label">On Shift</div>
+                            </div>
+                            <div class="staffing-card" id="gapCard">
+                                <div class="staffing-card-value" id="staffingGap">0</div>
+                                <div class="staffing-card-label">Gap/Surplus</div>
+                            </div>
+                        </div>
+
+                        <h3 style="font-size: 14px; font-weight: 600; margin-bottom: 12px;">Recommendations</h3>
+                        <div id="recommendations"></div>
+
+                        <h3 style="font-size: 14px; font-weight: 600; margin: 20px 0 12px;">Quick Actions</h3>
+                        <div class="quick-actions">
+                            <button class="quick-action-btn" onclick="autoAssign()">
+                                <span class="quick-action-icon">🔄</span>
+                                <span class="quick-action-label">Auto-Assign</span>
+                            </button>
+                            <button class="quick-action-btn" id="sendHomeBtn" style="display:none;" onclick="openSendHomeModal()">
+                                <span class="quick-action-icon">🏠</span>
+                                <span class="quick-action-label">Send Home</span>
+                            </button>
+                            <button class="quick-action-btn" onclick="openReportModal()">
+                                <span class="quick-action-icon">📋</span>
+                                <span class="quick-action-label">View Report</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Nurse to Roster Modal -->
+    <div class="modal-overlay" id="addNurseModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="nurseModalTitle">Add Nurse to Roster</h3>
+                <button class="modal-close" onclick="closeAddNurseModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editNurseId">
+                <div class="form-group">
+                    <label class="form-label">Nurse Name</label>
+                    <input type="text" class="form-input" id="nurseName" placeholder="e.g., Sarah Johnson, RN">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Experience Level</label>
+                        <select class="form-select" id="nurseExperience">
+                            <option value="senior">Senior (5+ years)</option>
+                            <option value="experienced" selected>Experienced (2-5 years)</option>
+                            <option value="junior">Junior (< 2 years)</option>
+                            <option value="new">New Graduate</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Max Patient Load</label>
+                        <select class="form-select" id="nurseMaxPatients">
+                            <option value="1">1 Patient (1:1 only)</option>
+                            <option value="2" selected>2 Patients</option>
+                            <option value="3">3 Patients</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Certifications & Skills</label>
+                    <div class="preference-tags" id="nurseSkills">
+                        <span class="preference-tag" data-value="vent">Ventilator</span>
+                        <span class="preference-tag" data-value="crrt">CRRT</span>
+                        <span class="preference-tag" data-value="ecmo">ECMO</span>
+                        <span class="preference-tag" data-value="iabp">IABP</span>
+                        <span class="preference-tag" data-value="charge">Charge Capable</span>
+                        <span class="preference-tag" data-value="preceptor">Preceptor</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Preferences & Restrictions</label>
+                    <div class="preference-tags" id="nursePreferences">
+                        <span class="preference-tag" data-value="no-isolation">Avoid Isolation</span>
+                        <span class="preference-tag" data-value="prefer-cardiac">Prefer Cardiac</span>
+                        <span class="preference-tag" data-value="prefer-neuro">Prefer Neuro</span>
+                        <span class="preference-tag" data-value="no-float">No Float</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeAddNurseModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveNurseToRoster()">Save to Roster</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Flag Nurses for Shift Modal -->
+    <div class="modal-overlay" id="flagNursesModal">
+        <div class="modal modal-large">
+            <div class="modal-header">
+                <h3>Flag Nurses for Shift</h3>
+                <button class="modal-close" onclick="closeFlagNursesModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <p style="margin-bottom: 16px; color: var(--gray-600);">Select nurses from your roster to add them to the current shift.</p>
+                <div class="search-box">
+                    <input type="text" id="flagSearch" placeholder="Search nurses..." oninput="filterFlagList()">
+                </div>
+                <div id="flagNursesList" style="max-height: 400px; overflow-y: auto;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeFlagNursesModal()">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shift Details Modal -->
+    <div class="modal-overlay" id="shiftDetailsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Shift Details - <span id="shiftDetailsNurseName"></span></h3>
+                <button class="modal-close" onclick="closeShiftDetailsModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="shiftDetailsNurseId">
+                <div class="form-group">
+                    <label class="form-label">Shifts Worked (Last 7 Days)</label>
+                    <select class="form-select" id="shiftWorked">
+                        <option value="0">0 shifts</option>
+                        <option value="1">1 shift</option>
+                        <option value="2">2 shifts</option>
+                        <option value="3" selected>3 shifts</option>
+                        <option value="4">4 shifts</option>
+                        <option value="5">5 shifts</option>
+                        <option value="6">6 shifts</option>
+                        <option value="7">7 shifts</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Consecutive Days On</label>
+                    <select class="form-select" id="shiftConsecutive">
+                        <option value="1" selected>1 day</option>
+                        <option value="2">2 days</option>
+                        <option value="3">3 days</option>
+                        <option value="4">4 days</option>
+                        <option value="5">5 days</option>
+                        <option value="6">6+ days</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Additional Factors</label>
+                    <div class="preference-tags" id="shiftFactors">
+                        <span class="preference-tag" data-value="overtime">On Overtime</span>
+                        <span class="preference-tag" data-value="called-in">Called In Today</span>
+                        <span class="preference-tag" data-value="floated">Floated From Other Unit</span>
+                        <span class="preference-tag" data-value="wants-hours">Wants Extra Hours</span>
+                        <span class="preference-tag" data-value="student">Has Student Today</span>
+                        <span class="preference-tag" data-value="light-load">Light Load Today</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Notes for This Shift</label>
+                    <input type="text" class="form-input" id="shiftNotes" placeholder="e.g., Precepting new hire, back from leave">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeShiftDetailsModal()">Cancel</button>
+                <button class="btn btn-primary" onclick="saveShiftDetails()">Save Details</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Patient Modal -->
+    <div class="modal-overlay" id="patientModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="patientModalTitle">Add Patient</h3>
+                <button class="modal-close" onclick="closePatientModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editPatientId">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Bed Number</label>
+                        <select class="form-select" id="patientBed">
+                            <option value="1">Bed 1</option>
+                            <option value="2">Bed 2</option>
+                            <option value="3">Bed 3</option>
+                            <option value="4">Bed 4</option>
+                            <option value="5">Bed 5</option>
+                            <option value="6">Bed 6</option>
+                            <option value="7">Bed 7</option>
+                            <option value="8">Bed 8</option>
+                            <option value="9">Bed 9</option>
+                            <option value="10">Bed 10</option>
+                            <option value="11">Bed 11</option>
+                            <option value="12">Bed 12</option>
+                            <option value="13">Bed 13</option>
+                            <option value="14">Bed 14</option>
+                            <option value="15">Bed 15</option>
+                            <option value="16">Bed 16</option>
+                            <option value="17">Bed 17</option>
+                            <option value="18">Bed 18</option>
+                            <option value="19">Bed 19</option>
+                            <option value="20">Bed 20</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Patient Identifier</label>
+                        <input type="text" class="form-input" id="patientName" placeholder="e.g., Post-op CABG">
+                    </div>
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label class="form-label">Acuity Level</label>
+                        <select class="form-select" id="patientAcuity">
+                            <option value="1">1 - Critical (1:1)</option>
+                            <option value="2" selected>2 - High Acuity</option>
+                            <option value="3">3 - Moderate</option>
+                            <option value="4">4 - Stable</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Requires 1:1?</label>
+                        <select class="form-select" id="patientOneToOne">
+                            <option value="false">No</option>
+                            <option value="true">Yes - Requires 1:1</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Diagnosis/Notes</label>
+                    <input type="text" class="form-input" id="patientDiagnosis" placeholder="e.g., Post-op CABG, Day 1">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Special Requirements</label>
+                    <div class="preference-tags" id="patientRequirements">
+                        <span class="preference-tag" data-value="isolation">Isolation</span>
+                        <span class="preference-tag" data-value="vent">Ventilator</span>
+                        <span class="preference-tag" data-value="crrt">CRRT</span>
+                        <span class="preference-tag" data-value="ecmo">ECMO</span>
+                        <span class="preference-tag" data-value="iabp">IABP</span>
+                        <span class="preference-tag" data-value="vasoactive">Vasoactive Drips</span>
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Previous Nurse (for continuity)</label>
+                    <select class="form-select" id="patientPrevNurse">
+                        <option value="">-- Select if applicable --</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closePatientModal()">Cancel</button>
+                <button class="btn btn-primary" id="patientModalSaveBtn" onclick="savePatient()">Add Patient</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assign Patient Modal -->
+    <div class="modal-overlay" id="assignModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3>Assign Patient</h3>
+                <button class="modal-close" onclick="closeAssignModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div id="assignPatientInfo" style="margin-bottom: 20px;"></div>
+                <div class="form-group">
+                    <label class="form-label">Select Nurse</label>
+                    <select class="form-select" id="assignNurseSelect" onchange="updateAssignmentWarnings()">
+                        <option value="">-- Select Nurse --</option>
+                    </select>
+                </div>
+                <div id="hallwayConflictWarning" style="display: none;"></div>
+                <div id="assignmentWarnings" style="margin-top: 16px;"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeAssignModal()">Cancel</button>
+                <button class="btn btn-primary" id="assignConfirmBtn" onclick="confirmAssignment()">Assign</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Send Home Modal -->
+    <div class="modal-overlay" id="sendHomeModal">
+        <div class="modal modal-large">
+            <div class="modal-header">
+                <h3>Send Home Recommendations</h3>
+                <button class="modal-close" onclick="closeSendHomeModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="surplus-alert">
+                    <div class="surplus-alert-icon">✨</div>
+                    <div class="surplus-alert-content">
+                        <h4>Staff Surplus Detected</h4>
+                        <p id="surplusMessage">Review recommendations below.</p>
+                    </div>
+                </div>
+                <div id="sendHomeList"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeSendHomeModal()">Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Reassign Patients Modal (when 1:1 change affects other patients) -->
+    <div class="modal-overlay" id="reassignModal">
+        <div class="modal modal-large">
+            <div class="modal-header">
+                <h3>Reassign Patients</h3>
+                <button class="modal-close" onclick="closeReassignModal()">×</button>
+            </div>
+            <div class="modal-body">
+                <div class="surplus-alert" style="background: linear-gradient(135deg, var(--warning-light) 0%, #fffbeb 100%); border-color: var(--warning);">
+                    <div class="surplus-alert-icon">⚠️</div>
+                    <div class="surplus-alert-content">
+                        <h4 style="color: var(--warning);">1:1 Assignment Change</h4>
+                        <p id="reassignMessage">The following patients need to be reassigned to a new nurse.</p>
+                    </div>
+                </div>
+                <div id="reassignPatientList" style="margin-bottom: 20px;"></div>
+                <div style="display: flex; gap: 12px; justify-content: center;">
+                    <button class="btn btn-primary" onclick="autoReassignPatients()">
+                        <span>🔄</span> Auto-Assign All
+                    </button>
+                    <button class="btn btn-secondary" onclick="closeReassignModal()">
+                        <span>✋</span> I'll Assign Manually
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Assignment Report Modal -->
+    <div class="modal-overlay" id="reportModal">
+        <div class="modal modal-large" style="max-width: 900px;">
+            <div class="modal-header">
+                <h3>Patient Assignment Report</h3>
+                <button class="modal-close" onclick="closeReportModal()">×</button>
+            </div>
+            <div class="modal-body" style="padding: 0;">
+                <div id="reportContent"></div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeReportModal()">Close</button>
+                <button class="btn btn-primary" onclick="printReport()">
+                    <span>🖨️</span> Print Report
+                </button>
+                <button class="btn btn-success" onclick="saveReportAsPDF()">
+                    <span>📄</span> Save as PDF
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Hidden printable report -->
+    <div id="printableReport" style="display: none;"></div>
+
+    <script>
+        // ==================== DATA STORES ====================
+        let nurseRoster = [];      // Permanent roster of all nurses
+
+        // Per-shift data structure
+        let shiftData = {
+            day: { nurses: {}, patients: [], assignments: {}, patientIdCounter: 1 },
+            night: { nurses: {}, patients: [], assignments: {}, patientIdCounter: 1 },
+            next: { nurses: {}, patients: [], assignments: {}, patientIdCounter: 1 }
+        };
+
+        let currentShift = 'day';
+        let nurseIdCounter = 1;
+
+        // Helper functions to get current shift data
+        function getShiftNurses() { return shiftData[currentShift].nurses; }
+        function getPatients() { return shiftData[currentShift].patients; }
+        function getAssignments() { return shiftData[currentShift].assignments; }
+        function setShiftNurses(data) { shiftData[currentShift].nurses = data; }
+        function setPatients(data) { shiftData[currentShift].patients = data; }
+        function setAssignments(data) { shiftData[currentShift].assignments = data; }
+
+        const expLabels = { senior: 'Senior', experienced: 'Experienced', junior: 'Junior', new: 'New Grad' };
+        const skillLabels = { vent: 'Vent', crrt: 'CRRT', ecmo: 'ECMO', iabp: 'IABP', charge: 'Charge', preceptor: 'Preceptor' };
+        const prefLabels = { 'no-isolation': 'No Isolation', 'prefer-cardiac': 'Cardiac', 'prefer-neuro': 'Neuro', 'no-float': 'No Float' };
+        const factorLabels = { overtime: 'OT', 'called-in': 'Called In', floated: 'Float', 'wants-hours': 'Wants Hrs', student: 'Student', 'light-load': 'Light Load' };
+
+        // Hallway configuration - 20 beds across 4 hallways
+        // Hall A: Beds 1-4, Hall B: Beds 5-8, Hall C: Beds 9-16, Hall D: Beds 17-20
+        const HALLWAY_CONFIG = {
+            'A': [1, 2, 3, 4],
+            'B': [5, 6, 7, 8],
+            'C': [9, 10, 11, 12, 13, 14, 15, 16],
+            'D': [17, 18, 19, 20]
+        };
+        const ALL_BEDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
+        // Get hallway from bed number (e.g., "5" -> "B")
+        function getHallway(bed) {
+            if (!bed) return null;
+            const bedNum = parseInt(bed);
+            if (isNaN(bedNum)) return null;
+            for (const [hallway, beds] of Object.entries(HALLWAY_CONFIG)) {
+                if (beds.includes(bedNum)) return hallway;
+            }
+            return null;
+        }
+
+        // Get all hallways a nurse is assigned to
+        function getNurseHallways(nurseId) {
+            const assignments = getAssignments();
+            const patients = getPatients();
+            const nurseAssignments = assignments[nurseId] || [];
+            const hallways = new Set();
+            nurseAssignments.forEach(pId => {
+                const patient = patients.find(p => p.id === pId);
+                if (patient) {
+                    const hallway = getHallway(patient.bed);
+                    if (hallway) hallways.add(hallway);
+                }
+            });
+            return Array.from(hallways);
+        }
+
+        // Check if assigning a patient would create a hallway conflict
+        function hasHallwayConflict(nurseId, patientBed) {
+            const nurseHallways = getNurseHallways(nurseId);
+            const patientHallway = getHallway(patientBed);
+            if (nurseHallways.length === 0) return false; // No existing assignments
+            return !nurseHallways.includes(patientHallway);
+        }
+
+        // ==================== INITIALIZATION ====================
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSavedData();
+            initEventListeners();
+            updateAllDisplays();
+        });
+
+        function initEventListeners() {
+            document.querySelectorAll('.preference-tag').forEach(tag => {
+                tag.addEventListener('click', () => tag.classList.toggle('selected'));
+            });
+            document.querySelectorAll('.shift-tab').forEach(tab => {
+                tab.addEventListener('click', () => {
+                    document.querySelectorAll('.shift-tab').forEach(t => t.classList.remove('active'));
+                    tab.classList.add('active');
+                    currentShift = tab.dataset.shift;
+                    updateAllDisplays(); // Refresh display for new shift
+                });
+            });
+            document.getElementById('assignNurseSelect').addEventListener('change', updateAssignmentWarnings);
+        }
+
+        function switchView(view) {
+            document.querySelectorAll('.view-toggle-btn').forEach(b => b.classList.remove('active'));
+            document.querySelector(`[data-view="${view}"]`).classList.add('active');
+            document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+            document.getElementById(view + 'View').classList.add('active');
+        }
+
+        // ==================== ROSTER MANAGEMENT ====================
+        function openAddNurseModal(nurseId = null) {
+            const modal = document.getElementById('addNurseModal');
+            document.getElementById('nurseModalTitle').textContent = nurseId ? 'Edit Nurse' : 'Add Nurse to Roster';
+            document.getElementById('editNurseId').value = nurseId || '';
+
+            if (nurseId) {
+                const nurse = nurseRoster.find(n => n.id === nurseId);
+                if (nurse) {
+                    document.getElementById('nurseName').value = nurse.name;
+                    document.getElementById('nurseExperience').value = nurse.experience;
+                    document.getElementById('nurseMaxPatients').value = nurse.maxPatients;
+                    document.querySelectorAll('#nurseSkills .preference-tag').forEach(t => {
+                        t.classList.toggle('selected', nurse.skills.includes(t.dataset.value));
+                    });
+                    document.querySelectorAll('#nursePreferences .preference-tag').forEach(t => {
+                        t.classList.toggle('selected', nurse.preferences.includes(t.dataset.value));
+                    });
+                }
+            } else {
+                clearNurseForm();
+            }
+            modal.classList.add('active');
+        }
+
+        function closeAddNurseModal() {
+            document.getElementById('addNurseModal').classList.remove('active');
+            clearNurseForm();
+        }
+
+        function clearNurseForm() {
+            document.getElementById('nurseName').value = '';
+            document.getElementById('nurseExperience').value = 'experienced';
+            document.getElementById('nurseMaxPatients').value = '2';
+            document.getElementById('editNurseId').value = '';
+            document.querySelectorAll('#nurseSkills .preference-tag, #nursePreferences .preference-tag').forEach(t => t.classList.remove('selected'));
+        }
+
+        function saveNurseToRoster() {
+            const editId = document.getElementById('editNurseId').value;
+            const name = document.getElementById('nurseName').value.trim();
+            if (!name) { alert('Please enter a nurse name'); return; }
+
+            const skills = [...document.querySelectorAll('#nurseSkills .preference-tag.selected')].map(t => t.dataset.value);
+            const preferences = [...document.querySelectorAll('#nursePreferences .preference-tag.selected')].map(t => t.dataset.value);
+
+            const nurseData = {
+                name,
+                experience: document.getElementById('nurseExperience').value,
+                maxPatients: parseInt(document.getElementById('nurseMaxPatients').value),
+                skills,
+                preferences
+            };
+
+            if (editId) {
+                const idx = nurseRoster.findIndex(n => n.id === parseInt(editId));
+                if (idx !== -1) nurseRoster[idx] = { ...nurseRoster[idx], ...nurseData };
+            } else {
+                nurseRoster.push({ id: nurseIdCounter++, ...nurseData });
+            }
+
+            closeAddNurseModal();
+            updateAllDisplays();
+            saveData();
+        }
+
+        function deleteNurseFromRoster(nurseId) {
+            if (!confirm('Remove this nurse from the roster?')) return;
+            nurseRoster = nurseRoster.filter(n => n.id !== nurseId);
+            // Remove from all shifts
+            ['day', 'night', 'next'].forEach(shift => {
+                delete shiftData[shift].nurses[nurseId];
+                delete shiftData[shift].assignments[nurseId];
+            });
+            updateAllDisplays();
+            saveData();
+        }
+
+        function filterRoster() {
+            const search = document.getElementById('rosterSearch').value.toLowerCase();
+            renderRosterTable(search);
+        }
+
+        function renderRosterTable(search = '') {
+            const tbody = document.getElementById('rosterTableBody');
+            let filtered = nurseRoster;
+            if (search) {
+                filtered = nurseRoster.filter(n =>
+                    n.name.toLowerCase().includes(search) ||
+                    n.experience.toLowerCase().includes(search) ||
+                    n.skills.some(s => s.toLowerCase().includes(search))
+                );
+            }
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="7" class="empty-state">No nurses found.</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = filtered.map(nurse => {
+                const shiftNurses = getShiftNurses();
+                const isOnShift = !!shiftNurses[nurse.id];
+                const shiftLabel = { day: 'Day', night: 'Night', next: 'Tomorrow' }[currentShift];
+                return `
+                    <tr>
+                        <td>
+                            <div class="nurse-name">${nurse.name}</div>
+                        </td>
+                        <td>${expLabels[nurse.experience]}</td>
+                        <td>${nurse.maxPatients} pts</td>
+                        <td>${nurse.skills.map(s => `<span class="skill-chip cert">${skillLabels[s] || s}</span>`).join('') || '-'}</td>
+                        <td>${nurse.preferences.map(p => `<span class="skill-chip pref">${prefLabels[p] || p}</span>`).join('') || '-'}</td>
+                        <td>
+                            <button class="flag-btn ${isOnShift ? 'flag-on' : 'flag-off'}" onclick="toggleShiftFlag(${nurse.id})">
+                                ${isOnShift ? `✓ On ${shiftLabel}` : `Add to ${shiftLabel}`}
+                            </button>
+                        </td>
+                        <td>
+                            <button class="btn btn-secondary btn-xs" onclick="openAddNurseModal(${nurse.id})">Edit</button>
+                            <button class="btn btn-secondary btn-xs" onclick="deleteNurseFromRoster(${nurse.id})">×</button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==================== SHIFT FLAG MANAGEMENT ====================
+        function toggleShiftFlag(nurseId) {
+            const shiftNurses = getShiftNurses();
+            if (shiftNurses[nurseId]) {
+                removeFromShift(nurseId);
+            } else {
+                addToShift(nurseId);
+            }
+        }
+
+        function addToShift(nurseId) {
+            const shiftNurses = getShiftNurses();
+            const assignments = getAssignments();
+            shiftNurses[nurseId] = {
+                shiftsWorked: 3,
+                consecutiveDays: 1,
+                factors: [],
+                notes: '',
+                needsDetails: true
+            };
+            assignments[nurseId] = [];
+            updateAllDisplays();
+            saveData();
+            // Open shift details modal right away
+            openShiftDetailsModal(nurseId);
+        }
+
+        function removeFromShift(nurseId) {
+            const shiftNurses = getShiftNurses();
+            const assignments = getAssignments();
+            const patients = getPatients();
+            // Unassign patients
+            if (assignments[nurseId]) {
+                assignments[nurseId].forEach(pId => {
+                    const p = patients.find(pt => pt.id === pId);
+                    if (p) p.assignedNurse = null;
+                });
+            }
+            delete shiftNurses[nurseId];
+            delete assignments[nurseId];
+            updateAllDisplays();
+            saveData();
+        }
+
+        function openFlagNursesModal() {
+            document.getElementById('flagNursesModal').classList.add('active');
+            renderFlagNursesList();
+        }
+
+        function closeFlagNursesModal() {
+            document.getElementById('flagNursesModal').classList.remove('active');
+        }
+
+        function filterFlagList() {
+            const search = document.getElementById('flagSearch').value.toLowerCase();
+            renderFlagNursesList(search);
+        }
+
+        function renderFlagNursesList(search = '') {
+            const container = document.getElementById('flagNursesList');
+            const shiftNurses = getShiftNurses();
+            const shiftLabel = { day: 'Day Shift', night: 'Night Shift', next: 'Tomorrow' }[currentShift];
+            let filtered = nurseRoster;
+            if (search) {
+                filtered = nurseRoster.filter(n => n.name.toLowerCase().includes(search));
+            }
+
+            if (filtered.length === 0) {
+                container.innerHTML = '<div class="empty-state">No nurses in roster. Add nurses first.</div>';
+                return;
+            }
+
+            container.innerHTML = `<div style="margin-bottom: 12px; padding: 8px 12px; background: var(--primary-light); border-radius: 8px; font-size: 13px; color: var(--primary);">Adding nurses to: <strong>${shiftLabel}</strong></div>` +
+            filtered.map(nurse => {
+                const isOnShift = !!shiftNurses[nurse.id];
+                return `
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid var(--gray-100);">
+                        <div>
+                            <div style="font-weight: 600;">${nurse.name}</div>
+                            <div style="font-size: 12px; color: var(--gray-500);">${expLabels[nurse.experience]} • ${nurse.skills.length} certs</div>
+                        </div>
+                        <button class="flag-btn ${isOnShift ? 'flag-on' : 'flag-off'}" onclick="toggleShiftFlag(${nurse.id}); renderFlagNursesList();">
+                            ${isOnShift ? '✓ On Shift' : 'Add to Shift'}
+                        </button>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== SHIFT DETAILS ====================
+        function openShiftDetailsModal(nurseId) {
+            const nurse = nurseRoster.find(n => n.id === nurseId);
+            if (!nurse) return;
+
+            const shiftNurses = getShiftNurses();
+            const nurseShiftData = shiftNurses[nurseId] || {};
+            const shiftLabel = { day: 'Day Shift', night: 'Night Shift', next: 'Tomorrow' }[currentShift];
+
+            document.getElementById('shiftDetailsNurseId').value = nurseId;
+            document.getElementById('shiftDetailsNurseName').textContent = `${nurse.name} (${shiftLabel})`;
+            document.getElementById('shiftWorked').value = nurseShiftData.shiftsWorked || 3;
+            document.getElementById('shiftConsecutive').value = nurseShiftData.consecutiveDays || 1;
+            document.getElementById('shiftNotes').value = nurseShiftData.notes || '';
+
+            document.querySelectorAll('#shiftFactors .preference-tag').forEach(t => {
+                t.classList.toggle('selected', (nurseShiftData.factors || []).includes(t.dataset.value));
+            });
+
+            document.getElementById('shiftDetailsModal').classList.add('active');
+        }
+
+        function closeShiftDetailsModal() {
+            document.getElementById('shiftDetailsModal').classList.remove('active');
+        }
+
+        function saveShiftDetails() {
+            const nurseId = parseInt(document.getElementById('shiftDetailsNurseId').value);
+            const shiftNurses = getShiftNurses();
+            if (!shiftNurses[nurseId]) shiftNurses[nurseId] = {};
+
+            shiftNurses[nurseId].shiftsWorked = parseInt(document.getElementById('shiftWorked').value);
+            shiftNurses[nurseId].consecutiveDays = parseInt(document.getElementById('shiftConsecutive').value);
+            shiftNurses[nurseId].notes = document.getElementById('shiftNotes').value;
+            shiftNurses[nurseId].factors = [...document.querySelectorAll('#shiftFactors .preference-tag.selected')].map(t => t.dataset.value);
+            shiftNurses[nurseId].needsDetails = false;
+
+            closeShiftDetailsModal();
+            updateAllDisplays();
+            saveData();
+        }
+
+        // ==================== SHIFT NURSE LIST ====================
+        function renderShiftNurseList() {
+            const container = document.getElementById('shiftNurseList');
+            const shiftNurses = getShiftNurses();
+            const assignments = getAssignments();
+            const patients = getPatients();
+
+            const onShift = Object.keys(shiftNurses).map(id => {
+                const nurse = nurseRoster.find(n => n.id === parseInt(id));
+                return nurse ? { ...nurse, shiftData: shiftNurses[id] } : null;
+            }).filter(Boolean);
+
+            if (onShift.length === 0) {
+                const shiftLabel = { day: 'Day Shift', night: 'Night Shift', next: 'Tomorrow' }[currentShift];
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">👩‍⚕️</div>
+                        <h3>No Nurses on ${shiftLabel}</h3>
+                        <p>Flag nurses from your roster for this shift</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = onShift.map(nurse => {
+                const sd = nurse.shiftData;
+                const nurseAssignments = assignments[nurse.id] || [];
+                const assignedPatients = nurseAssignments.map(pId => patients.find(p => p.id === pId)).filter(Boolean);
+                const factors = sd.factors || [];
+
+                let badges = '';
+                if (factors.includes('overtime')) badges += '<span class="status-badge overtime">OT</span>';
+                if (factors.includes('called-in')) badges += '<span class="status-badge called-in">Called In</span>';
+                if (factors.includes('floated')) badges += '<span class="status-badge floated">Float</span>';
+
+                return `
+                    <div class="shift-nurse-card ${sd.needsDetails ? 'needs-details' : ''}">
+                        <div class="shift-nurse-header">
+                            <div>
+                                <div class="shift-nurse-name">${nurse.name}${badges}</div>
+                                <div class="shift-nurse-exp">${expLabels[nurse.experience]} • ${nurse.maxPatients} max pts</div>
+                            </div>
+                            <div>
+                                <button class="btn btn-secondary btn-xs" onclick="openShiftDetailsModal(${nurse.id})">Edit Details</button>
+                                <button class="btn btn-secondary btn-xs" onclick="removeFromShift(${nurse.id})">×</button>
+                            </div>
+                        </div>
+                        ${sd.needsDetails ? '<div style="color: var(--warning); font-size: 12px; margin-bottom: 8px;">⚠️ Please add shift details</div>' : ''}
+                        <div class="shift-nurse-details">
+                            <div class="shift-detail-item">
+                                <div class="shift-detail-value">${sd.shiftsWorked || 0}</div>
+                                <div class="shift-detail-label">Shifts/Week</div>
+                            </div>
+                            <div class="shift-detail-item">
+                                <div class="shift-detail-value">${sd.consecutiveDays || 1}</div>
+                                <div class="shift-detail-label">Days On</div>
+                            </div>
+                            <div class="shift-detail-item">
+                                <div class="shift-detail-value">${nurseAssignments.length}/${nurse.maxPatients}</div>
+                                <div class="shift-detail-label">Assigned</div>
+                            </div>
+                        </div>
+                        ${assignedPatients.length > 0 ? `
+                            <div style="margin-top: 12px;">
+                                ${assignedPatients.map(p => `<span class="assignment-chip">${p.bed}</span>`).join(' ')}
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // ==================== PATIENT MANAGEMENT ====================
+        function openPatientModal(patientId = null) {
+            const modal = document.getElementById('patientModal');
+            document.getElementById('patientModalTitle').textContent = patientId ? 'Edit Patient' : 'Add Patient';
+            document.getElementById('patientModalSaveBtn').textContent = patientId ? 'Save Changes' : 'Add Patient';
+            document.getElementById('editPatientId').value = patientId || '';
+
+            updatePrevNurseDropdown();
+
+            if (patientId) {
+                const patients = getPatients();
+                const patient = patients.find(p => p.id === patientId);
+                if (patient) {
+                    document.getElementById('patientBed').value = patient.bed;
+                    document.getElementById('patientName').value = patient.name;
+                    document.getElementById('patientAcuity').value = patient.acuity;
+                    document.getElementById('patientOneToOne').value = patient.oneToOne ? 'true' : 'false';
+                    document.getElementById('patientDiagnosis').value = patient.diagnosis || '';
+                    document.getElementById('patientPrevNurse').value = patient.prevNurse || '';
+                    document.querySelectorAll('#patientRequirements .preference-tag').forEach(t => {
+                        t.classList.toggle('selected', patient.requirements.includes(t.dataset.value));
+                    });
+                }
+            } else {
+                clearPatientForm();
+            }
+
+            modal.classList.add('active');
+        }
+
+        function closePatientModal() {
+            document.getElementById('patientModal').classList.remove('active');
+            clearPatientForm();
+        }
+
+        function clearPatientForm() {
+            document.getElementById('patientBed').value = '';
+            document.getElementById('patientName').value = '';
+            document.getElementById('patientAcuity').value = '2';
+            document.getElementById('patientOneToOne').value = 'false';
+            document.getElementById('patientDiagnosis').value = '';
+            document.getElementById('patientPrevNurse').value = '';
+            document.getElementById('editPatientId').value = '';
+            document.querySelectorAll('#patientRequirements .preference-tag').forEach(t => t.classList.remove('selected'));
+        }
+
+        function savePatient() {
+            const bed = document.getElementById('patientBed').value.trim();
+            if (!bed) { alert('Please enter a bed number'); return; }
+
+            const patients = getPatients();
+            const assignments = getAssignments();
+            const editId = document.getElementById('editPatientId').value;
+            const requirements = [...document.querySelectorAll('#patientRequirements .preference-tag.selected')].map(t => t.dataset.value);
+            const acuity = parseInt(document.getElementById('patientAcuity').value);
+            const oneToOne = document.getElementById('patientOneToOne').value === 'true' || acuity === 1;
+            const prevNurse = document.getElementById('patientPrevNurse').value;
+
+            const patientData = {
+                bed,
+                name: document.getElementById('patientName').value.trim() || `Patient ${bed}`,
+                acuity,
+                oneToOne,
+                diagnosis: document.getElementById('patientDiagnosis').value.trim(),
+                requirements,
+                prevNurse: prevNurse ? parseInt(prevNurse) : null
+            };
+
+            if (editId) {
+                // Editing existing patient
+                const patientId = parseInt(editId);
+                const idx = patients.findIndex(p => p.id === patientId);
+                if (idx !== -1) {
+                    const existingPatient = patients[idx];
+                    const wasOneToOne = existingPatient.oneToOne;
+                    const nowOneToOne = oneToOne;
+                    const assignedNurseId = existingPatient.assignedNurse;
+
+                    // Check if patient is changing TO 1:1 and has an assigned nurse with other patients
+                    if (!wasOneToOne && nowOneToOne && assignedNurseId) {
+                        const nurseAssignments = assignments[assignedNurseId] || [];
+                        const otherPatientIds = nurseAssignments.filter(pId => pId !== patientId);
+
+                        if (otherPatientIds.length > 0) {
+                            // There are other patients that need reassignment
+                            const otherPatients = otherPatientIds.map(pId => patients.find(p => p.id === pId)).filter(Boolean);
+
+                            // Save the patient data first
+                            patients[idx] = { ...existingPatient, ...patientData };
+
+                            // Remove other patients from this nurse's assignments
+                            assignments[assignedNurseId] = [patientId];
+                            otherPatients.forEach(p => p.assignedNurse = null);
+
+                            closePatientModal();
+                            saveData();
+
+                            // Show reassignment modal
+                            openReassignModal(otherPatients, assignedNurseId);
+                            return;
+                        }
+                    }
+
+                    patients[idx] = { ...existingPatient, ...patientData };
+                }
+            } else {
+                // Adding new patient
+                patients.push({
+                    id: shiftData[currentShift].patientIdCounter++,
+                    ...patientData,
+                    assignedNurse: null
+                });
+            }
+
+            closePatientModal();
+            updateAllDisplays();
+            saveData();
+        }
+
+        function removePatient(id) {
+            const patients = getPatients();
+            const assignments = getAssignments();
+            const idx = patients.findIndex(p => p.id === id);
+            if (idx !== -1) patients.splice(idx, 1);
+            Object.keys(assignments).forEach(nId => {
+                assignments[nId] = assignments[nId].filter(pId => pId !== id);
+            });
+            updateAllDisplays();
+            saveData();
+        }
+
+        function renderPatientList() {
+            const container = document.getElementById('patientList');
+            const patients = getPatients();
+            const shiftLabel = { day: 'Day Shift', night: 'Night Shift', next: 'Tomorrow' }[currentShift];
+
+            if (patients.length === 0) {
+                container.innerHTML = `<div class="empty-state"><div class="empty-state-icon">🏥</div><h3>No Patients for ${shiftLabel}</h3></div>`;
+                return;
+            }
+
+            // Sort patients by bed number
+            const sortedPatients = [...patients].sort((a, b) => parseInt(a.bed) - parseInt(b.bed));
+
+            container.innerHTML = sortedPatients.map(patient => {
+                const nurse = patient.assignedNurse ? nurseRoster.find(n => n.id === patient.assignedNurse) : null;
+                const hasContinuity = patient.prevNurse && patient.assignedNurse === patient.prevNurse;
+
+                // Check if assigned nurse has hallway conflict (for warning display)
+                let hallwayConflict = false;
+                if (nurse) {
+                    const nurseHallways = getNurseHallways(nurse.id);
+                    hallwayConflict = nurseHallways.length > 1;
+                }
+
+                return `
+                    <div class="patient-item">
+                        <div class="patient-info">
+                            <div class="patient-bed">Bed ${patient.bed}</div>
+                            <div class="patient-details">
+                                <h4>${patient.name}</h4>
+                                <p>${patient.diagnosis || 'No diagnosis'}</p>
+                            </div>
+                        </div>
+                        <div class="patient-actions">
+                            <span class="acuity-badge acuity-${patient.acuity}">Acuity ${patient.acuity}</span>
+                            ${patient.oneToOne ? '<span class="one-to-one-badge">1:1</span>' : ''}
+                            ${hasContinuity ? '<span class="continuity-badge continuity-high">Continuity</span>' : ''}
+                            ${nurse ? `<span class="assignment-chip ${hallwayConflict ? 'style="background: var(--warning-light); color: var(--warning);"' : ''}">${nurse.name.split(' ')[0]}${hallwayConflict ? ' ⚠️' : ''}</span>` : ''}
+                            <button class="btn btn-secondary btn-sm" onclick="openPatientModal(${patient.id})">Edit</button>
+                            <button class="btn btn-secondary btn-sm" onclick="openAssignModal(${patient.id})">${nurse ? 'Reassign' : 'Assign'}</button>
+                            <button class="btn btn-icon btn-secondary" onclick="removePatient(${patient.id})">×</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function updatePrevNurseDropdown() {
+            const select = document.getElementById('patientPrevNurse');
+            select.innerHTML = '<option value="">-- Select if applicable --</option>';
+            nurseRoster.forEach(n => {
+                select.innerHTML += `<option value="${n.id}">${n.name}</option>`;
+            });
+        }
+
+        // ==================== ASSIGNMENT ====================
+        let currentAssignPatient = null;
+
+        function openAssignModal(patientId) {
+            const patients = getPatients();
+            const shiftNurses = getShiftNurses();
+            const assignments = getAssignments();
+
+            currentAssignPatient = patients.find(p => p.id === patientId);
+            if (!currentAssignPatient) return;
+
+            const patientHallway = getHallway(currentAssignPatient.bed);
+
+            const infoDiv = document.getElementById('assignPatientInfo');
+            infoDiv.innerHTML = `
+                <div style="background: var(--gray-50); padding: 16px; border-radius: 10px;">
+                    <div style="font-weight: 600;">${currentAssignPatient.name}</div>
+                    <div style="font-size: 13px; color: var(--gray-600); margin-top: 6px;">
+                        Bed ${currentAssignPatient.bed} |
+                        <span class="acuity-badge acuity-${currentAssignPatient.acuity}">Acuity ${currentAssignPatient.acuity}</span>
+                        ${currentAssignPatient.oneToOne ? '<span class="one-to-one-badge" style="margin-left: 8px;">1:1</span>' : ''}
+                    </div>
+                </div>
+            `;
+
+            // Reset hallway override
+            document.getElementById('hallwayConflictWarning').style.display = 'none';
+            document.getElementById('hallwayConflictWarning').innerHTML = '';
+
+            const select = document.getElementById('assignNurseSelect');
+            select.innerHTML = '<option value="">-- Select Nurse --</option>';
+
+            const onShiftNurses = Object.keys(shiftNurses).map(id => nurseRoster.find(n => n.id === parseInt(id))).filter(Boolean);
+            onShiftNurses.forEach(nurse => {
+                const nurseAssignments = assignments[nurse.id] || [];
+                const load = nurseAssignments.length;
+
+                // Check if nurse already has a 1:1 patient
+                const hasOneToOne = nurseAssignments.some(pId => {
+                    const p = patients.find(pt => pt.id === pId);
+                    return p && p.oneToOne;
+                });
+
+                // Check hallway conflict (logic kept but not displayed in dropdown)
+                const nurseHallways = getNurseHallways(nurse.id);
+                const hallwayConflict = nurseHallways.length > 0 && !nurseHallways.includes(patientHallway);
+
+                // Determine capacity
+                let hasCapacity = false;
+                let statusText = '';
+
+                if (hasOneToOne) {
+                    hasCapacity = false;
+                    statusText = '(Has 1:1)';
+                } else if (currentAssignPatient.oneToOne) {
+                    hasCapacity = load === 0;
+                    statusText = load > 0 ? '(Must be empty for 1:1)' : '';
+                } else {
+                    hasCapacity = load < nurse.maxPatients;
+                    statusText = !hasCapacity ? '(Full)' : '';
+                }
+
+                const isContinuity = currentAssignPatient.prevNurse === nurse.id;
+                let label = nurse.name;
+                if (isContinuity) label += ' ⭐';
+                if (statusText) label += ' ' + statusText;
+                if (hallwayConflict) label += ' ⚠️';
+                label += ` - ${load}/${hasOneToOne ? '1:1' : nurse.maxPatients}`;
+
+                const opt = document.createElement('option');
+                opt.value = nurse.id;
+                opt.textContent = label;
+                opt.disabled = !hasCapacity;
+                opt.dataset.hallwayConflict = hallwayConflict ? 'true' : 'false';
+                opt.dataset.nurseHallways = nurseHallways.join(',');
+                select.appendChild(opt);
+            });
+
+            document.getElementById('assignModal').classList.add('active');
+            updateAssignmentWarnings();
+        }
+
+        function closeAssignModal() {
+            document.getElementById('assignModal').classList.remove('active');
+            currentAssignPatient = null;
+        }
+
+        let hallwayOverrideConfirmed = false;
+
+        function updateAssignmentWarnings() {
+            const select = document.getElementById('assignNurseSelect');
+            const nurseId = parseInt(select.value);
+            const div = document.getElementById('assignmentWarnings');
+            const hallwayDiv = document.getElementById('hallwayConflictWarning');
+            const assignBtn = document.getElementById('assignConfirmBtn');
+
+            hallwayOverrideConfirmed = false;
+
+            if (!nurseId || !currentAssignPatient) {
+                div.innerHTML = '';
+                hallwayDiv.style.display = 'none';
+                assignBtn.disabled = false;
+                return;
+            }
+
+            const nurse = nurseRoster.find(n => n.id === nurseId);
+            if (!nurse) return;
+
+            // Check for hallway conflict
+            const selectedOption = select.options[select.selectedIndex];
+            const hasHallwayConflict = selectedOption.dataset.hallwayConflict === 'true';
+            const nurseHallways = selectedOption.dataset.nurseHallways;
+            const patientHallway = getHallway(currentAssignPatient.bed);
+
+            if (hasHallwayConflict) {
+                hallwayDiv.style.display = 'block';
+                hallwayDiv.innerHTML = `
+                    <div class="hallway-warning">
+                        <div style="font-weight: 600; margin-bottom: 8px;">⚠️ Different Hallway</div>
+                        <p style="margin-bottom: 10px;">This nurse is assigned to patients in a different hallway. Assigning across hallways is not recommended.</p>
+                        <div class="override-checkbox">
+                            <input type="checkbox" id="hallwayOverride" onchange="toggleHallwayOverride()">
+                            <label for="hallwayOverride">Override - assign anyway</label>
+                        </div>
+                    </div>
+                `;
+                assignBtn.disabled = true;
+            } else {
+                hallwayDiv.style.display = 'none';
+                hallwayDiv.innerHTML = '';
+                assignBtn.disabled = false;
+            }
+
+            let html = '';
+            if (currentAssignPatient.prevNurse === nurseId) {
+                html += '<div class="recommendation-item success"><div class="recommendation-icon">✓</div><div class="recommendation-content"><p>Excellent for care continuity</p></div></div>';
+            }
+            currentAssignPatient.requirements.forEach(req => {
+                if (!nurse.skills.includes(req)) {
+                    html += `<div class="recommendation-item warning"><div class="recommendation-icon">⚠</div><div class="recommendation-content"><p>May lack ${req.toUpperCase()} certification</p></div></div>`;
+                }
+            });
+            div.innerHTML = html;
+        }
+
+        function toggleHallwayOverride() {
+            const checkbox = document.getElementById('hallwayOverride');
+            const assignBtn = document.getElementById('assignConfirmBtn');
+            hallwayOverrideConfirmed = checkbox.checked;
+            assignBtn.disabled = !checkbox.checked;
+        }
+
+        function confirmAssignment() {
+            const assignments = getAssignments();
+            const select = document.getElementById('assignNurseSelect');
+            const nurseId = parseInt(select.value);
+            if (!nurseId || !currentAssignPatient) { alert('Select a nurse'); return; }
+
+            // Check hallway conflict
+            const selectedOption = select.options[select.selectedIndex];
+            const hasHallwayConflict = selectedOption.dataset.hallwayConflict === 'true';
+            if (hasHallwayConflict && !hallwayOverrideConfirmed) {
+                alert('Please confirm the hallway override to proceed.');
+                return;
+            }
+
+            if (currentAssignPatient.assignedNurse) {
+                const prev = currentAssignPatient.assignedNurse;
+                assignments[prev] = (assignments[prev] || []).filter(id => id !== currentAssignPatient.id);
+            }
+
+            currentAssignPatient.assignedNurse = nurseId;
+            if (!assignments[nurseId]) assignments[nurseId] = [];
+            if (!assignments[nurseId].includes(currentAssignPatient.id)) {
+                assignments[nurseId].push(currentAssignPatient.id);
+            }
+
+            hallwayOverrideConfirmed = false;
+            closeAssignModal();
+            updateAllDisplays();
+            saveData();
+        }
+
+        function autoAssign() {
+            const patients = getPatients();
+            const shiftNurses = getShiftNurses();
+            const assignments = getAssignments();
+
+            // Group unassigned patients by hallway, then sort by acuity within each hallway
+            const unassigned = patients.filter(p => !p.assignedNurse);
+
+            // Sort: 1:1 patients first, then by hallway (to keep hallways together), then by acuity
+            unassigned.sort((a, b) => {
+                if (a.oneToOne !== b.oneToOne) return b.oneToOne - a.oneToOne;
+                const hallwayA = getHallway(a.bed);
+                const hallwayB = getHallway(b.bed);
+                if (hallwayA !== hallwayB) return hallwayA.localeCompare(hallwayB);
+                return a.acuity - b.acuity;
+            });
+
+            const onShift = Object.keys(shiftNurses).map(id => nurseRoster.find(n => n.id === parseInt(id))).filter(Boolean);
+
+            unassigned.forEach(patient => {
+                const patientHallway = getHallway(patient.bed);
+
+                // First pass: try to find a nurse in the same hallway
+                let assigned = false;
+                for (const nurse of onShift) {
+                    if (assigned) break;
+
+                    const nurseAssignments = assignments[nurse.id] || [];
+                    const load = nurseAssignments.length;
+
+                    // Check if nurse already has a 1:1 patient
+                    const hasOneToOne = nurseAssignments.some(pId => {
+                        const p = patients.find(pt => pt.id === pId);
+                        return p && p.oneToOne;
+                    });
+
+                    if (hasOneToOne) continue;
+                    if (patient.oneToOne && load > 0) continue;
+                    if (!patient.oneToOne && load >= nurse.maxPatients) continue;
+
+                    // Check hallway - prefer same hallway
+                    const nurseHallways = getNurseHallways(nurse.id);
+                    const sameHallway = nurseHallways.length === 0 || nurseHallways.includes(patientHallway);
+
+                    if (sameHallway) {
+                        patient.assignedNurse = nurse.id;
+                        if (!assignments[nurse.id]) assignments[nurse.id] = [];
+                        assignments[nurse.id].push(patient.id);
+                        assigned = true;
+                    }
+                }
+
+                // Second pass: if no same-hallway nurse available, assign anyway (with warning in display)
+                if (!assigned) {
+                    for (const nurse of onShift) {
+                        const nurseAssignments = assignments[nurse.id] || [];
+                        const load = nurseAssignments.length;
+
+                        const hasOneToOne = nurseAssignments.some(pId => {
+                            const p = patients.find(pt => pt.id === pId);
+                            return p && p.oneToOne;
+                        });
+
+                        if (hasOneToOne) continue;
+                        if (patient.oneToOne && load > 0) continue;
+                        if (!patient.oneToOne && load >= nurse.maxPatients) continue;
+
+                        patient.assignedNurse = nurse.id;
+                        if (!assignments[nurse.id]) assignments[nurse.id] = [];
+                        assignments[nurse.id].push(patient.id);
+                        break;
+                    }
+                }
+            });
+
+            updateAllDisplays();
+            saveData();
+        }
+
+        // ==================== REASSIGN PATIENTS (1:1 Change) ====================
+        let patientsToReassign = [];
+        let originalNurseId = null;
+
+        function openReassignModal(patients, nurseId) {
+            patientsToReassign = patients;
+            originalNurseId = nurseId;
+
+            const nurse = nurseRoster.find(n => n.id === nurseId);
+            const nurseName = nurse ? nurse.name.split(',')[0] : 'the nurse';
+
+            document.getElementById('reassignMessage').textContent =
+                `${nurseName} now has a 1:1 patient. The following ${patients.length} patient(s) need to be reassigned:`;
+
+            renderReassignPatientList();
+            document.getElementById('reassignModal').classList.add('active');
+        }
+
+        function closeReassignModal() {
+            document.getElementById('reassignModal').classList.remove('active');
+            patientsToReassign = [];
+            originalNurseId = null;
+            updateAllDisplays();
+        }
+
+        function renderReassignPatientList() {
+            const container = document.getElementById('reassignPatientList');
+            const shiftNurses = getShiftNurses();
+            const assignments = getAssignments();
+            const patients = getPatients();
+
+            container.innerHTML = patientsToReassign.map(patient => {
+                // Build nurse options for this patient
+                const onShiftNurses = Object.keys(shiftNurses)
+                    .map(id => nurseRoster.find(n => n.id === parseInt(id)))
+                    .filter(Boolean)
+                    .filter(n => n.id !== originalNurseId); // Exclude the 1:1 nurse
+
+                const nurseOptions = onShiftNurses.map(nurse => {
+                    const nurseAssignments = assignments[nurse.id] || [];
+                    const load = nurseAssignments.length;
+
+                    const hasOneToOne = nurseAssignments.some(pId => {
+                        const p = patients.find(pt => pt.id === pId);
+                        return p && p.oneToOne;
+                    });
+
+                    const hasCapacity = !hasOneToOne && load < nurse.maxPatients;
+                    const statusText = hasOneToOne ? '(Has 1:1)' : (!hasCapacity ? '(Full)' : '');
+
+                    return `<option value="${nurse.id}" ${!hasCapacity ? 'disabled' : ''}>${nurse.name} ${statusText} - ${load}/${nurse.maxPatients}</option>`;
+                }).join('');
+
+                return `
+                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 14px; background: var(--gray-50); border-radius: 10px; margin-bottom: 10px;">
+                        <div>
+                            <div style="font-weight: 600;">${patient.name}</div>
+                            <div style="font-size: 12px; color: var(--gray-500);">
+                                Bed ${patient.bed} •
+                                <span class="acuity-badge acuity-${patient.acuity}" style="font-size: 11px;">Acuity ${patient.acuity}</span>
+                            </div>
+                        </div>
+                        <div style="display: flex; align-items: center; gap: 8px;">
+                            <select class="form-select" id="reassignNurse_${patient.id}" style="width: 200px;">
+                                <option value="">-- Select Nurse --</option>
+                                ${nurseOptions}
+                            </select>
+                            <button class="btn btn-primary btn-sm" onclick="reassignSinglePatient(${patient.id})">Assign</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // If all patients have been reassigned, show success message
+            if (patientsToReassign.length === 0) {
+                container.innerHTML = `
+                    <div style="text-align: center; padding: 30px; color: var(--success);">
+                        <div style="font-size: 48px; margin-bottom: 12px;">✅</div>
+                        <h3>All Patients Reassigned</h3>
+                    </div>
+                `;
+            }
+        }
+
+        function reassignSinglePatient(patientId) {
+            const select = document.getElementById(`reassignNurse_${patientId}`);
+            const nurseId = parseInt(select.value);
+            if (!nurseId) { alert('Please select a nurse'); return; }
+
+            const patients = getPatients();
+            const assignments = getAssignments();
+            const patient = patients.find(p => p.id === patientId);
+
+            if (patient) {
+                patient.assignedNurse = nurseId;
+                if (!assignments[nurseId]) assignments[nurseId] = [];
+                assignments[nurseId].push(patientId);
+
+                // Remove from patientsToReassign
+                patientsToReassign = patientsToReassign.filter(p => p.id !== patientId);
+                saveData();
+                renderReassignPatientList();
+            }
+        }
+
+        function autoReassignPatients() {
+            const patients = getPatients();
+            const shiftNurses = getShiftNurses();
+            const assignments = getAssignments();
+
+            const onShift = Object.keys(shiftNurses)
+                .map(id => nurseRoster.find(n => n.id === parseInt(id)))
+                .filter(Boolean)
+                .filter(n => n.id !== originalNurseId); // Exclude the 1:1 nurse
+
+            patientsToReassign.forEach(patient => {
+                for (const nurse of onShift) {
+                    const nurseAssignments = assignments[nurse.id] || [];
+                    const load = nurseAssignments.length;
+
+                    const hasOneToOne = nurseAssignments.some(pId => {
+                        const p = patients.find(pt => pt.id === pId);
+                        return p && p.oneToOne;
+                    });
+
+                    if (hasOneToOne) continue;
+                    if (load >= nurse.maxPatients) continue;
+
+                    // Assign the patient
+                    patient.assignedNurse = nurse.id;
+                    if (!assignments[nurse.id]) assignments[nurse.id] = [];
+                    assignments[nurse.id].push(patient.id);
+                    break;
+                }
+            });
+
+            // Check how many were actually assigned
+            const stillUnassigned = patientsToReassign.filter(p => !p.assignedNurse);
+            patientsToReassign = stillUnassigned;
+
+            saveData();
+            renderReassignPatientList();
+
+            if (stillUnassigned.length === 0) {
+                setTimeout(() => closeReassignModal(), 1000);
+            } else {
+                alert(`${stillUnassigned.length} patient(s) could not be auto-assigned. Please assign manually.`);
+            }
+        }
+
+        // ==================== REPORT GENERATION ====================
+        function openReportModal() {
+            generateReport();
+            document.getElementById('reportModal').classList.add('active');
+        }
+
+        function closeReportModal() {
+            document.getElementById('reportModal').classList.remove('active');
+        }
+
+        function generateReport() {
+            const shiftNurses = getShiftNurses();
+            const patients = getPatients();
+            const assignments = getAssignments();
+
+            const shiftLabels = { day: 'Day Shift (7:00 AM - 7:00 PM)', night: 'Night Shift (7:00 PM - 7:00 AM)', next: 'Tomorrow Planning' };
+            const now = new Date();
+            const dateStr = now.toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            const timeStr = now.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+
+            const totalPatients = patients.length;
+            const assignedCount = patients.filter(p => p.assignedNurse).length;
+            const oneToOneCount = patients.filter(p => p.oneToOne).length;
+            const nursesOnShift = Object.keys(shiftNurses).length;
+
+            // Build nurse assignment cards
+            let nurseCardsHtml = '';
+            const onShiftNurses = Object.keys(shiftNurses)
+                .map(id => nurseRoster.find(n => n.id === parseInt(id)))
+                .filter(Boolean)
+                .sort((a, b) => a.name.localeCompare(b.name));
+
+            onShiftNurses.forEach(nurse => {
+                const nurseAssignments = assignments[nurse.id] || [];
+                const assignedPatients = nurseAssignments.map(pId => patients.find(p => p.id === pId)).filter(Boolean);
+                const hasOneToOne = assignedPatients.some(p => p.oneToOne);
+
+                let patientsHtml = '';
+                if (assignedPatients.length === 0) {
+                    patientsHtml = '<div class="report-no-patients">No patients assigned</div>';
+                } else {
+                    patientsHtml = assignedPatients.map(p => `
+                        <div class="report-patient-item">
+                            <span class="report-patient-bed">Bed ${p.bed}</span>
+                            <span class="report-patient-name">${p.name}${p.diagnosis ? ` - ${p.diagnosis}` : ''}</span>
+                            <span>
+                                <span class="report-patient-acuity report-acuity-${p.acuity}">Acuity ${p.acuity}</span>
+                                ${p.oneToOne ? '<span class="report-one-to-one">1:1</span>' : ''}
+                            </span>
+                        </div>
+                    `).join('');
+                }
+
+                nurseCardsHtml += `
+                    <div class="report-nurse-card">
+                        <div class="report-nurse-header">
+                            <div>
+                                <span class="report-nurse-name">${nurse.name}</span>
+                                <span class="report-nurse-meta"> • ${expLabels[nurse.experience]} • ${nurse.skills.map(s => skillLabels[s]).join(', ') || 'No certs'}</span>
+                            </div>
+                            <div style="font-weight: 600; color: ${hasOneToOne ? '#dc2626' : '#2563eb'};">
+                                ${assignedPatients.length} Patient${assignedPatients.length !== 1 ? 's' : ''}${hasOneToOne ? ' (1:1)' : ''}
+                            </div>
+                        </div>
+                        <div class="report-patient-list">
+                            ${patientsHtml}
+                        </div>
+                    </div>
+                `;
+            });
+
+            // Unassigned patients section
+            const unassignedPatients = patients.filter(p => !p.assignedNurse);
+            let unassignedHtml = '';
+            if (unassignedPatients.length > 0) {
+                unassignedHtml = `
+                    <div class="report-unassigned">
+                        <h3>⚠️ Unassigned Patients (${unassignedPatients.length})</h3>
+                        ${unassignedPatients.map(p => `
+                            <div class="report-patient-item">
+                                <span class="report-patient-bed">Bed ${p.bed}</span>
+                                <span class="report-patient-name">${p.name}</span>
+                                <span>
+                                    <span class="report-patient-acuity report-acuity-${p.acuity}">Acuity ${p.acuity}</span>
+                                    ${p.oneToOne ? '<span class="report-one-to-one">1:1</span>' : ''}
+                                </span>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+            }
+
+            const reportHtml = `
+                <div class="report-container">
+                    <div class="report-header">
+                        <h1>ICU Patient Assignment Report</h1>
+                        <p>${shiftLabels[currentShift]} • ${dateStr}</p>
+                        <p style="font-size: 12px; margin-top: 4px;">Generated at ${timeStr}</p>
+                    </div>
+
+                    <div class="report-meta">
+                        <div class="report-meta-item">
+                            <div class="report-meta-value">${nursesOnShift}</div>
+                            <div class="report-meta-label">Nurses on Shift</div>
+                        </div>
+                        <div class="report-meta-item">
+                            <div class="report-meta-value">${totalPatients}</div>
+                            <div class="report-meta-label">Total Patients</div>
+                        </div>
+                        <div class="report-meta-item">
+                            <div class="report-meta-value">${assignedCount}/${totalPatients}</div>
+                            <div class="report-meta-label">Assigned</div>
+                        </div>
+                        <div class="report-meta-item">
+                            <div class="report-meta-value">${oneToOneCount}</div>
+                            <div class="report-meta-label">1:1 Patients</div>
+                        </div>
+                        <div class="report-meta-item">
+                            <div class="report-meta-value">${totalPatients > 0 && nursesOnShift > 0 ? (totalPatients / nursesOnShift).toFixed(1) : '-'}:1</div>
+                            <div class="report-meta-label">Avg Ratio</div>
+                        </div>
+                    </div>
+
+                    ${unassignedHtml}
+
+                    <div class="report-section">
+                        <h2>Nurse Assignments</h2>
+                        ${nurseCardsHtml || '<p style="color: #9ca3af;">No nurses on shift</p>'}
+                    </div>
+
+                    <div class="report-footer">
+                        ICU Staffing Dashboard • Charge Nurse Decision Support Tool
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('reportContent').innerHTML = reportHtml;
+            document.getElementById('printableReport').innerHTML = reportHtml;
+        }
+
+        function printReport() {
+            generateReport();
+            document.getElementById('printableReport').style.display = 'block';
+            window.print();
+            setTimeout(() => {
+                document.getElementById('printableReport').style.display = 'none';
+            }, 100);
+        }
+
+        function saveReportAsPDF() {
+            generateReport();
+
+            // Create a new window for PDF generation
+            const printWindow = window.open('', '_blank');
+            const reportContent = document.getElementById('printableReport').innerHTML;
+
+            printWindow.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>ICU Patient Assignment Report</title>
+                    <style>
+                        * { margin: 0; padding: 0; box-sizing: border-box; }
+                        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+                        .report-container { padding: 24px; }
+                        .report-header { text-align: center; margin-bottom: 24px; padding-bottom: 16px; border-bottom: 2px solid #2563eb; }
+                        .report-header h1 { font-size: 24px; color: #1f2937; margin-bottom: 4px; }
+                        .report-header p { color: #6b7280; font-size: 14px; }
+                        .report-meta { display: flex; justify-content: space-between; margin-bottom: 20px; padding: 12px 16px; background: #f3f4f6; border-radius: 8px; }
+                        .report-meta-item { text-align: center; }
+                        .report-meta-value { font-size: 20px; font-weight: 700; color: #1f2937; }
+                        .report-meta-label { font-size: 11px; color: #6b7280; text-transform: uppercase; }
+                        .report-section { margin-bottom: 24px; }
+                        .report-section h2 { font-size: 16px; color: #374151; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #e5e7eb; }
+                        .report-nurse-card { border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 12px; overflow: hidden; page-break-inside: avoid; }
+                        .report-nurse-header { background: #f9fafb; padding: 12px 16px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; }
+                        .report-nurse-name { font-weight: 600; font-size: 15px; }
+                        .report-nurse-meta { font-size: 12px; color: #6b7280; }
+                        .report-patient-list { padding: 12px 16px; }
+                        .report-patient-item { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px dashed #e5e7eb; }
+                        .report-patient-item:last-child { border-bottom: none; }
+                        .report-patient-bed { font-weight: 600; min-width: 70px; }
+                        .report-patient-name { flex: 1; }
+                        .report-patient-acuity { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+                        .report-acuity-1 { background: #fee2e2; color: #dc2626; }
+                        .report-acuity-2 { background: #fef3c7; color: #d97706; }
+                        .report-acuity-3 { background: #dbeafe; color: #2563eb; }
+                        .report-acuity-4 { background: #d1fae5; color: #059669; }
+                        .report-one-to-one { background: #dc2626; color: white; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; margin-left: 6px; }
+                        .report-unassigned { background: #fef3c7; border: 1px solid #d97706; border-radius: 8px; padding: 16px; margin-bottom: 20px; }
+                        .report-unassigned h3 { color: #d97706; font-size: 14px; margin-bottom: 8px; }
+                        .report-footer { margin-top: 24px; padding-top: 16px; border-top: 1px solid #e5e7eb; text-align: center; font-size: 12px; color: #9ca3af; }
+                        .report-no-patients { color: #9ca3af; font-style: italic; padding: 8px 0; }
+                        @media print { @page { margin: 0.5in; } }
+                    </style>
+                </head>
+                <body>
+                    ${reportContent}
+                    <script>
+                        window.onload = function() {
+                            window.print();
+                            window.onafterprint = function() { window.close(); };
+                        };
+                    <\/script>
+                </body>
+                </html>
+            `);
+            printWindow.document.close();
+        }
+
+        // ==================== SEND HOME ====================
+        function openSendHomeModal() {
+            document.getElementById('sendHomeModal').classList.add('active');
+            renderSendHomeList();
+        }
+
+        function closeSendHomeModal() {
+            document.getElementById('sendHomeModal').classList.remove('active');
+        }
+
+        function calculateSendHomeScore(nurseId) {
+            const shiftNurses = getShiftNurses();
+            const assignments = getAssignments();
+            const nurse = nurseRoster.find(n => n.id === nurseId);
+            const sd = shiftNurses[nurseId] || {};
+            let score = 0;
+            const reasons = [];
+            const factors = [];
+
+            const shiftsWorked = sd.shiftsWorked || 3;
+            const consecutiveDays = sd.consecutiveDays || 1;
+            const nurseFactors = sd.factors || [];
+
+            if (shiftsWorked >= 5) { score += 40; reasons.push(`${shiftsWorked} shifts this week`); factors.push({ text: `${shiftsWorked} shifts`, type: 'positive' }); }
+            if (consecutiveDays >= 4) { score += 35; factors.push({ text: `${consecutiveDays} days`, type: 'positive' }); }
+            if (nurseFactors.includes('overtime')) { score += 50; reasons.push('On overtime'); factors.push({ text: 'OT', type: 'positive' }); }
+            if (nurseFactors.includes('called-in')) { score += 45; reasons.push('Called in'); factors.push({ text: 'Called In', type: 'positive' }); }
+            if (nurseFactors.includes('floated')) { score += 40; factors.push({ text: 'Float', type: 'positive' }); }
+            if (nurseFactors.includes('wants-hours')) { score -= 30; factors.push({ text: 'Wants Hrs', type: 'negative' }); }
+            if (nurseFactors.includes('student')) { score -= 25; factors.push({ text: 'Student', type: 'negative' }); }
+            if (nurse?.experience === 'new') { score += 15; factors.push({ text: 'New Grad', type: 'positive' }); }
+            if (nurse?.experience === 'senior') { score -= 20; factors.push({ text: 'Senior', type: 'negative' }); }
+
+            const nurseAssignments = assignments[nurseId] || [];
+            if (nurseAssignments.length === 0) { score += 30; factors.push({ text: 'No Pts', type: 'positive' }); }
+
+            return { score, reasons, factors, shiftsWorked, consecutiveDays };
+        }
+
+        function renderSendHomeList() {
+            const container = document.getElementById('sendHomeList');
+            const shiftNurses = getShiftNurses();
+            const needed = calculateNursesNeeded();
+            const onShiftCount = Object.keys(shiftNurses).length;
+            const surplus = onShiftCount - needed;
+
+            document.getElementById('surplusMessage').textContent = `You have ${surplus} extra nurse(s).`;
+
+            const recs = Object.keys(shiftNurses).map(id => {
+                const nurseId = parseInt(id);
+                const nurse = nurseRoster.find(n => n.id === nurseId);
+                const scoreData = calculateSendHomeScore(nurseId);
+                return { nurseId, nurse, ...scoreData };
+            }).sort((a, b) => b.score - a.score);
+
+            container.innerHTML = recs.map((rec, idx) => {
+                const isTop = idx < surplus;
+                const workloadPct = Math.min((rec.shiftsWorked / 5) * 100, 100);
+                let wClass = 'low';
+                if (workloadPct >= 80) wClass = 'high';
+                else if (workloadPct >= 60) wClass = 'medium';
+
+                return `
+                    <div class="send-home-card ${isTop ? 'recommended' : ''}">
+                        <div class="send-home-rank">${idx + 1}</div>
+                        <div class="send-home-header">
+                            <div>
+                                <div style="font-weight: 600; font-size: 16px;">${rec.nurse?.name || 'Unknown'}</div>
+                                <div style="font-size: 12px; color: var(--gray-500);">${expLabels[rec.nurse?.experience] || ''}</div>
+                            </div>
+                            <div style="text-align: right;">
+                                <div style="font-size: 24px; font-weight: 700; color: ${rec.score >= 30 ? 'var(--success)' : 'var(--gray-600)'};">${rec.score >= 0 ? '+' : ''}${rec.score}</div>
+                                <div style="font-size: 11px; color: var(--gray-500);">PRIORITY</div>
+                            </div>
+                        </div>
+                        <div style="margin-bottom: 12px;">
+                            <div style="display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px;">
+                                <span>Workload: ${rec.shiftsWorked} shifts / ${rec.consecutiveDays} days</span>
+                                <span>${Math.round(workloadPct)}%</span>
+                            </div>
+                            <div class="workload-bar"><div class="workload-fill ${wClass}" style="width: ${workloadPct}%"></div></div>
+                        </div>
+                        <div class="send-home-factors">
+                            ${rec.factors.map(f => `<span class="send-home-factor ${f.type}">${f.text}</span>`).join('')}
+                        </div>
+                        <div class="send-home-reason">${isTop ? '✓ Recommended: ' : ''}${rec.reasons[0] || 'Available for release'}</div>
+                        <div class="send-home-actions">
+                            <button class="btn ${isTop ? 'btn-success' : 'btn-secondary'} btn-sm" onclick="confirmSendHome(${rec.nurseId})">Send Home</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function confirmSendHome(nurseId) {
+            const nurse = nurseRoster.find(n => n.id === nurseId);
+            if (!confirm(`Remove ${nurse?.name || 'this nurse'} from shift?`)) return;
+            removeFromShift(nurseId);
+            closeSendHomeModal();
+        }
+
+        // ==================== STATS & RECOMMENDATIONS ====================
+        function calculateNursesNeeded() {
+            const patients = getPatients();
+            let needed = 0;
+            patients.forEach(p => {
+                if (p.oneToOne) needed += 1;
+                else needed += 0.5;
+            });
+            return Math.ceil(needed);
+        }
+
+        function updateStats() {
+            const shiftNurses = getShiftNurses();
+            const patients = getPatients();
+            const assignments = getAssignments();
+
+            const onShiftCount = Object.keys(shiftNurses).length;
+            const needed = calculateNursesNeeded();
+            const gap = onShiftCount - needed;
+
+            document.getElementById('rosterCount').textContent = nurseRoster.length;
+            document.getElementById('onShiftCount').textContent = onShiftCount;
+            document.getElementById('totalPatients').textContent = patients.length;
+            document.getElementById('rosterBadge').textContent = nurseRoster.length;
+            document.getElementById('shiftBadge').textContent = onShiftCount;
+
+            const assigned = Object.keys(shiftNurses).filter(id => (assignments[id]?.length || 0) > 0).length;
+            document.getElementById('currentRatio').textContent = assigned > 0 ? `${(patients.length / assigned).toFixed(1)}:1` : '-';
+
+            document.getElementById('nursesNeeded').textContent = needed;
+            document.getElementById('nursesAvailable').textContent = onShiftCount;
+            document.getElementById('staffingGap').textContent = gap >= 0 ? `+${gap}` : gap;
+
+            const gapCard = document.getElementById('gapCard');
+            gapCard.className = 'staffing-card';
+            if (gap < 0) gapCard.classList.add('danger');
+            else if (gap === 0) gapCard.classList.add('warning');
+            else gapCard.classList.add('success');
+
+            // Show/hide send home button
+            const btn = document.getElementById('sendHomeBtn');
+            if (gap > 0 && onShiftCount > 0) {
+                btn.style.display = 'flex';
+                btn.innerHTML = `<span class="quick-action-icon">🏠</span><span class="quick-action-label">Send Home (${gap})</span>`;
+            } else {
+                btn.style.display = 'none';
+            }
+        }
+
+        function updateRecommendations() {
+            const shiftNurses = getShiftNurses();
+            const patients = getPatients();
+
+            const container = document.getElementById('recommendations');
+            const recs = [];
+            const needed = calculateNursesNeeded();
+            const onShift = Object.keys(shiftNurses).length;
+            const gap = onShift - needed;
+
+            if (gap < 0) {
+                recs.push({ type: 'danger', icon: '🚨', title: 'Staff Shortage', msg: `Need ${Math.abs(gap)} more nurse(s).` });
+            } else if (gap === 0) {
+                recs.push({ type: 'warning', icon: '⚠️', title: 'At Capacity', msg: 'No buffer for call-outs.' });
+            } else {
+                recs.push({ type: 'success', icon: '🏠', title: `Surplus (+${gap})`, msg: 'Consider sending nurses home.' });
+            }
+
+            const unassigned = patients.filter(p => !p.assignedNurse).length;
+            if (unassigned > 0) {
+                recs.push({ type: 'warning', icon: '📋', title: `${unassigned} Unassigned`, msg: 'Use Auto-Assign.' });
+            }
+
+            const needsDetails = Object.keys(shiftNurses).filter(id => shiftNurses[id].needsDetails).length;
+            if (needsDetails > 0) {
+                recs.push({ type: 'warning', icon: '📝', title: `${needsDetails} Need Details`, msg: 'Add shift details for accurate recommendations.' });
+            }
+
+            if (recs.length === 0) {
+                recs.push({ type: 'success', icon: '✅', title: 'All Good', msg: 'Staffing looks optimal.' });
+            }
+
+            container.innerHTML = recs.map(r => `
+                <div class="recommendation-item ${r.type}">
+                    <div class="recommendation-icon">${r.icon}</div>
+                    <div class="recommendation-content">
+                        <h4>${r.title}</h4>
+                        <p>${r.msg}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // ==================== MASTER UPDATE ====================
+        function updateAllDisplays() {
+            // Update shift label in header
+            const shiftLabels = { day: 'Day Shift (7A-7P)', night: 'Night Shift (7P-7A)', next: 'Tomorrow' };
+            document.getElementById('currentShiftLabel').textContent = shiftLabels[currentShift];
+
+            renderRosterTable();
+            renderShiftNurseList();
+            renderPatientList();
+            updateStats();
+            updateRecommendations();
+        }
+
+        // ==================== DATA PERSISTENCE ====================
+        function saveData() {
+            localStorage.setItem('icuStaffingV3', JSON.stringify({
+                nurseRoster,
+                shiftData,
+                nurseIdCounter
+            }));
+        }
+
+        function loadSavedData() {
+            const saved = localStorage.getItem('icuStaffingV3');
+            if (saved) {
+                try {
+                    const data = JSON.parse(saved);
+                    nurseRoster = data.nurseRoster || [];
+                    nurseIdCounter = data.nurseIdCounter || 1;
+                    if (data.shiftData) {
+                        shiftData = {
+                            day: data.shiftData.day || { nurses: {}, patients: [], assignments: {}, patientIdCounter: 1 },
+                            night: data.shiftData.night || { nurses: {}, patients: [], assignments: {}, patientIdCounter: 1 },
+                            next: data.shiftData.next || { nurses: {}, patients: [], assignments: {}, patientIdCounter: 1 }
+                        };
+                    }
+                } catch (e) { console.error('Load error:', e); }
+            }
+
+            // Load sample data if no data exists
+            if (nurseRoster.length === 0) {
+                loadSampleData();
+            }
+        }
+
+        // ==================== EXPORT/IMPORT ROSTER ====================
+        function exportRoster() {
+            if (nurseRoster.length === 0) {
+                alert('No nurses in roster to export.');
+                return;
+            }
+
+            const exportData = {
+                exportDate: new Date().toISOString(),
+                version: '1.0',
+                nurseRoster: nurseRoster,
+                nurseIdCounter: nurseIdCounter
+            };
+
+            const dataStr = JSON.stringify(exportData, null, 2);
+            const blob = new Blob([dataStr], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            const dateStr = new Date().toISOString().split('T')[0];
+            a.download = `icu-nurse-roster-${dateStr}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+
+            alert(`Exported ${nurseRoster.length} nurses to file.`);
+        }
+
+        function importRoster(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const importData = JSON.parse(e.target.result);
+
+                    // Validate the imported data
+                    if (!importData.nurseRoster || !Array.isArray(importData.nurseRoster)) {
+                        alert('Invalid file format. Please select a valid nurse roster export file.');
+                        return;
+                    }
+
+                    // Validate each nurse has required fields
+                    const validNurses = importData.nurseRoster.filter(n =>
+                        n.name && n.experience && typeof n.maxPatients === 'number'
+                    );
+
+                    if (validNurses.length === 0) {
+                        alert('No valid nurses found in the import file.');
+                        return;
+                    }
+
+                    // Ask user how to handle import
+                    const existingCount = nurseRoster.length;
+                    let action = 'replace';
+
+                    if (existingCount > 0) {
+                        const choice = confirm(
+                            `You have ${existingCount} nurses in your current roster.\n\n` +
+                            `The import file contains ${validNurses.length} nurses.\n\n` +
+                            `Click OK to REPLACE your current roster.\n` +
+                            `Click Cancel to MERGE (add new nurses without duplicates).`
+                        );
+                        action = choice ? 'replace' : 'merge';
+                    }
+
+                    if (action === 'replace') {
+                        nurseRoster = validNurses;
+                        nurseIdCounter = importData.nurseIdCounter || (Math.max(...validNurses.map(n => n.id)) + 1);
+                        alert(`Replaced roster with ${validNurses.length} nurses.`);
+                    } else {
+                        // Merge - add nurses that don't exist by name
+                        const existingNames = nurseRoster.map(n => n.name.toLowerCase());
+                        let addedCount = 0;
+
+                        validNurses.forEach(nurse => {
+                            if (!existingNames.includes(nurse.name.toLowerCase())) {
+                                // Assign new ID to avoid conflicts
+                                nurse.id = nurseIdCounter++;
+                                nurseRoster.push(nurse);
+                                addedCount++;
+                            }
+                        });
+
+                        if (addedCount > 0) {
+                            alert(`Added ${addedCount} new nurses to roster. (${validNurses.length - addedCount} duplicates skipped)`);
+                        } else {
+                            alert('No new nurses to add. All nurses in the file already exist in your roster.');
+                        }
+                    }
+
+                    saveData();
+                    updateAllDisplays();
+
+                } catch (err) {
+                    console.error('Import error:', err);
+                    alert('Error reading file. Please make sure it is a valid JSON file.');
+                }
+            };
+
+            reader.readAsText(file);
+            // Reset the file input so the same file can be selected again
+            event.target.value = '';
+        }
+
+        function loadSampleData() {
+            // Sample Nurse Roster
+            nurseRoster = [
+                { id: 1, name: 'Sarah Johnson, RN', experience: 'senior', maxPatients: 2, skills: ['vent', 'crrt', 'ecmo', 'charge'], preferences: ['prefer-cardiac'] },
+                { id: 2, name: 'Michael Chen, RN', experience: 'experienced', maxPatients: 2, skills: ['vent', 'crrt', 'iabp'], preferences: [] },
+                { id: 3, name: 'Emily Rodriguez, RN', experience: 'experienced', maxPatients: 2, skills: ['vent', 'crrt', 'preceptor'], preferences: ['prefer-neuro'] },
+                { id: 4, name: 'David Kim, RN', experience: 'junior', maxPatients: 2, skills: ['vent'], preferences: ['no-isolation'] },
+                { id: 5, name: 'Jessica Williams, RN', experience: 'senior', maxPatients: 2, skills: ['vent', 'crrt', 'ecmo', 'iabp', 'charge', 'preceptor'], preferences: [] },
+                { id: 6, name: 'Robert Martinez, RN', experience: 'experienced', maxPatients: 2, skills: ['vent', 'crrt'], preferences: ['no-float'] },
+                { id: 7, name: 'Amanda Thompson, RN', experience: 'new', maxPatients: 2, skills: ['vent'], preferences: [] },
+                { id: 8, name: 'Christopher Lee, RN', experience: 'experienced', maxPatients: 2, skills: ['vent', 'iabp', 'crrt'], preferences: ['prefer-cardiac'] },
+                { id: 9, name: 'Nicole Brown, RN', experience: 'junior', maxPatients: 2, skills: ['vent', 'crrt'], preferences: [] },
+                { id: 10, name: 'James Wilson, RN', experience: 'senior', maxPatients: 2, skills: ['vent', 'crrt', 'ecmo', 'charge'], preferences: [] }
+            ];
+            nurseIdCounter = 11;
+
+            // Sample Patients for Day Shift - Beds 1-4 (Hall A), 5-8 (Hall B), 9-16 (Hall C), 17-20 (Hall D)
+            shiftData.day.patients = [
+                // Hall A (Beds 1-4)
+                { id: 1, bed: '1', name: 'Post-op CABG', acuity: 1, oneToOne: true, diagnosis: 'CABG x4, Day 0 - on IABP', requirements: ['vent', 'iabp', 'vasoactive'], prevNurse: 2, assignedNurse: null },
+                { id: 2, bed: '2', name: 'Septic Shock', acuity: 2, oneToOne: false, diagnosis: 'Septic shock, improving on pressors', requirements: ['vent', 'vasoactive'], prevNurse: 1, assignedNurse: null },
+                { id: 3, bed: '3', name: 'ARDS Patient', acuity: 2, oneToOne: false, diagnosis: 'ARDS, proned, FiO2 60%', requirements: ['vent'], prevNurse: 3, assignedNurse: null },
+                // Hall B (Beds 5-8)
+                { id: 4, bed: '5', name: 'AKI on CRRT', acuity: 2, oneToOne: false, diagnosis: 'AKI requiring CRRT', requirements: ['crrt'], prevNurse: null, assignedNurse: null },
+                { id: 5, bed: '6', name: 'Stroke Alert', acuity: 2, oneToOne: false, diagnosis: 'Large MCA stroke, post-tPA', requirements: [], prevNurse: 3, assignedNurse: null },
+                // Hall C (Beds 9-16)
+                { id: 6, bed: '9', name: 'DKA Recovery', acuity: 3, oneToOne: false, diagnosis: 'DKA resolving, insulin drip', requirements: [], prevNurse: null, assignedNurse: null },
+                { id: 7, bed: '10', name: 'Post-Cath', acuity: 3, oneToOne: false, diagnosis: 'Post cardiac cath, stable', requirements: [], prevNurse: 8, assignedNurse: null },
+                { id: 8, bed: '11', name: 'Pneumonia', acuity: 3, oneToOne: false, diagnosis: 'Community acquired pneumonia', requirements: [], prevNurse: null, assignedNurse: null },
+                // Hall D (Beds 17-20)
+                { id: 9, bed: '17', name: 'GI Bleed', acuity: 3, oneToOne: false, diagnosis: 'Upper GI bleed, s/p EGD', requirements: [], prevNurse: null, assignedNurse: null },
+                { id: 10, bed: '18', name: 'Resp Failure', acuity: 2, oneToOne: false, diagnosis: 'Acute respiratory failure, BiPAP', requirements: ['vent'], prevNurse: null, assignedNurse: null }
+            ];
+            shiftData.day.patientIdCounter = 11;
+
+            // Flag some nurses for Day Shift
+            shiftData.day.nurses = {
+                1: { shiftsWorked: 4, consecutiveDays: 2, factors: [], notes: '', needsDetails: false },
+                2: { shiftsWorked: 3, consecutiveDays: 1, factors: ['overtime'], notes: 'Picked up extra shift', needsDetails: false },
+                3: { shiftsWorked: 3, consecutiveDays: 3, factors: [], notes: '', needsDetails: false },
+                4: { shiftsWorked: 2, consecutiveDays: 1, factors: ['student'], notes: 'Precepting new grad', needsDetails: false },
+                8: { shiftsWorked: 5, consecutiveDays: 4, factors: ['overtime'], notes: '', needsDetails: false },
+                9: { shiftsWorked: 2, consecutiveDays: 1, factors: [], notes: '', needsDetails: false }
+            };
+
+            // Sample Patients for Night Shift
+            shiftData.night.patients = [
+                // Hall A (Beds 1-4)
+                { id: 1, bed: '1', name: 'Post-op CABG', acuity: 2, oneToOne: false, diagnosis: 'CABG x4, Day 0 - IABP weaned', requirements: ['vent', 'vasoactive'], prevNurse: null, assignedNurse: null },
+                { id: 2, bed: '2', name: 'Septic Shock', acuity: 2, oneToOne: false, diagnosis: 'Septic shock, weaning pressors', requirements: ['vent'], prevNurse: null, assignedNurse: null },
+                // Hall B (Beds 5-8)
+                { id: 3, bed: '5', name: 'ARDS Patient', acuity: 2, oneToOne: false, diagnosis: 'ARDS, still proned', requirements: ['vent'], prevNurse: null, assignedNurse: null },
+                { id: 4, bed: '6', name: 'AKI on CRRT', acuity: 2, oneToOne: false, diagnosis: 'Continued CRRT', requirements: ['crrt'], prevNurse: null, assignedNurse: null },
+                // Hall C (Beds 9-16)
+                { id: 5, bed: '9', name: 'New Admission', acuity: 1, oneToOne: true, diagnosis: 'Cardiogenic shock, ECMO candidate', requirements: ['ecmo', 'vasoactive'], prevNurse: null, assignedNurse: null },
+                // Hall D (Beds 17-20)
+                { id: 6, bed: '17', name: 'Overdose', acuity: 3, oneToOne: false, diagnosis: 'Intentional overdose, stable', requirements: [], prevNurse: null, assignedNurse: null }
+            ];
+            shiftData.night.patientIdCounter = 7;
+
+            // Flag nurses for Night Shift
+            shiftData.night.nurses = {
+                5: { shiftsWorked: 3, consecutiveDays: 1, factors: [], notes: '', needsDetails: false },
+                6: { shiftsWorked: 4, consecutiveDays: 2, factors: [], notes: '', needsDetails: false },
+                7: { shiftsWorked: 2, consecutiveDays: 2, factors: ['wants-hours'], notes: 'Requested extra shifts', needsDetails: false },
+                10: { shiftsWorked: 3, consecutiveDays: 1, factors: ['charge'], notes: 'Charge tonight', needsDetails: false }
+            };
+
+            saveData();
+        }
+    </script>
+</body>
+</html>
